@@ -12,37 +12,39 @@ import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-@Component // Đánh dấu class này là một Spring Bean để Spring quản lý
-@RequiredArgsConstructor // Tự động sinh constructor cho các field final
+@Component
+@RequiredArgsConstructor
 public class UserManager {
-    private final UserRepository userRepository;     // Truy cập DB bảng User
-    private final RedissonClient redissonClient;     // Client kết nối Redis (dùng để lưu token)
-    private final AccountManager accountManager;     // Quản lý logic liên quan đến Account
+    private final UserRepository userRepository;
+    private final RedissonClient redissonClient;
+    private final AccountManager accountManager;
 
     public User createUser(String email, String password) {
         // kiểm tra email đã tồn tại chưa
         User user = userRepository.findByEmail(email);
         if (user != null) {
-            throw new RuntimeException("duplicate email address"); // nếu có rồi thì throw lỗi
+            throw new RuntimeException("duplicate email address");
         }
 
-        // tạo user mới
+        // tạo user mới, sinh UUID và hash password với salt riêng
         user = new User();
-        user.setId(UUID.randomUUID().toString()); // sinh id ngẫu nhiên dạng UUID
+        user.setId(UUID.randomUUID().toString());
         user.setEmail(email);
-        user.setPasswordSalt(UUID.randomUUID().toString()); // sinh salt cho password
-        user.setPasswordHash(encryptPassword(password, user.getPasswordSalt())); // hash password + salt
-        userRepository.save(user); // lưu vào DB
+        user.setPasswordSalt(UUID.randomUUID().toString());
+        user.setPasswordHash(encryptPassword(password, user.getPasswordSalt()));
+        userRepository.save(user);
         return user;
     }
 
     public String generateAccessToken(User user, String sessionId) {
-        // accessToken gồm: userId + sessionId + secret
+        // accessToken = userId : sessionId : secret
         String accessToken = user.getId() + ":" + sessionId + ":" + generateAccessTokenSecret(user);
-        // lưu token vào Redis, giá trị chỉ là ngày hiện tại, TTL 14 ngày
+
+        // lưu token vào Redis với TTL = 14 ngày (value chỉ là ngày hiện tại)
         redissonClient.getBucket(redisKeyForAccessToken(accessToken))
                 .set(new Date().toString(), 14, TimeUnit.DAYS);
-        return accessToken; // trả về token cho client
+
+        return accessToken;
     }
 
     public void deleteAccessToken(String accessToken) {
@@ -55,57 +57,56 @@ public class UserManager {
             return null;
         }
 
-        // lấy value trong Redis dựa vào token
+        // check token còn tồn tại trong Redis không
         Object val = redissonClient.getBucket(redisKeyForAccessToken(accessToken)).get();
         if (val == null) {
-            return null; // token không tồn tại hoặc hết hạn
+            return null;
         }
 
-        // accessToken phải có 3 phần (userId : sessionId : secret)
+        // accessToken phải có đúng 3 phần
         String[] parts = accessToken.split(":");
         if (parts.length != 3) {
             return null;
         }
 
-        String userId = parts[0]; // lấy userId từ token
-        User user = userRepository.findByUserId(userId); // tìm user trong DB
+        String userId = parts[0];
+        User user = userRepository.findByUserId(userId);
         if (user == null) {
             return null;
         }
 
-        // kiểm tra lại secret trong token có đúng với user không
+        // xác minh secret trong token có khớp với user không
         if (!parts[2].equals(generateAccessTokenSecret(user))) {
             return null;
         }
-        return user; // hợp lệ -> trả về user
+        return user;
     }
 
     public User getUser(String email, String password) {
-        // lấy user theo email
         User user = userRepository.findByEmail(email);
         if (user == null) {
             return null;
         }
 
-        // kiểm tra password hash có khớp không
+        // so sánh password đã hash với hash lưu trong DB
         if (user.getPasswordHash().equals(encryptPassword(password, user.getPasswordSalt()))) {
             return user;
         }
-        return null; // sai password
+        return null;
     }
 
-    // Hàm hash password + salt bằng MD5
+    // Hash password + salt bằng MD5
     private String encryptPassword(String password, String saltKey) {
         return DigestUtils.md5DigestAsHex((password + saltKey).getBytes(StandardCharsets.UTF_8));
     }
 
-    // Sinh secret dùng trong accessToken dựa trên id + email + passwordHash
+    // Sinh secret cho token dựa vào userId + email + passwordHash
     private String generateAccessTokenSecret(User user) {
         String key = user.getId() + user.getEmail() + user.getPasswordHash();
         return DigestUtils.md5DigestAsHex(key.getBytes(StandardCharsets.UTF_8));
     }
 
-    // Sinh key Redis để lưu token (prefix "token.")
+    // Tạo key Redis (prefix "token.")
     private String redisKeyForAccessToken(String accessToken) {
         return "token." + accessToken;
     }
