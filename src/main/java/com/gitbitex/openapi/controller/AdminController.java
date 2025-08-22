@@ -43,6 +43,7 @@ public class AdminController {
         return userManager.createUser(email, password);
     }
 
+    // // Nạp tiền vào tài khoản user bằng cách tạo DepositCommand và gửi sang Matching Engine
     @GetMapping("/api/admin/deposit")
     public String deposit(@RequestParam String userId,
                           @RequestParam String currency,
@@ -56,6 +57,7 @@ public class AdminController {
         return "ok";
     }
 
+    // Tạo hoặc cập nhật sản phẩm giao dịch (cặp BASE-QUOTE) và đồng bộ sang Matching Engine
     @PutMapping("/api/admin/products")
     public ProductEntity saveProduct(@RequestBody @Valid PutProductRequest request) {
         // productId chuẩn hóa dạng BASE-QUOTE (vd: BTC-USD)
@@ -83,6 +85,7 @@ public class AdminController {
         return product;
     }
 
+    // // Hủy order dựa vào orderId + productId và gửi CancelOrderCommand sang Matching Engine
     public void cancelOrder(String orderId, String productId) {
         // tạo và gửi lệnh hủy đơn hàng
         CancelOrderCommand command = new CancelOrderCommand();
