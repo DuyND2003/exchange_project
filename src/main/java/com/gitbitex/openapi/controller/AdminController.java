@@ -24,16 +24,18 @@ import java.util.UUID;
  * For demonstration, do not expose to external users ！！！！！！
  * For demonstration, do not expose to external users ！！！！！！
  */
+
 @RestController
 @RequiredArgsConstructor
 public class AdminController {
-    private final MatchingEngineCommandProducer producer;
+    private final MatchingEngineCommandProducer producer; // gửi lệnh tới Matching Engine (xử lý giao dịch)
     private final AccountManager accountManager;
     private final ProductRepository productRepository;
     private final UserManager userManager;
 
     @GetMapping("/api/admin/createUser")
     public User createUser(String email, String password) {
+        // nếu user đã tồn tại thì trả về luôn, nếu chưa thì tạo mới
         User user = userManager.getUser(email, password);
         if (user != null) {
             return user;
@@ -42,31 +44,36 @@ public class AdminController {
     }
 
     @GetMapping("/api/admin/deposit")
-    public String deposit(@RequestParam String userId, @RequestParam String currency, @RequestParam String amount) {
+    public String deposit(@RequestParam String userId,
+                          @RequestParam String currency,
+                          @RequestParam String amount) {
         DepositCommand command = new DepositCommand();
         command.setUserId(userId);
         command.setCurrency(currency);
-        command.setAmount(new BigDecimal(amount));
-        command.setTransactionId(UUID.randomUUID().toString());
-        producer.send(command, null);
+        command.setAmount(new BigDecimal(amount)); // BigDecimal để giữ độ chính xác cho tiền tệ
+        command.setTransactionId(UUID.randomUUID().toString()); // transactionId duy nhất cho mỗi giao dịch
+        producer.send(command, null); // gửi command sang Matching Engine (xử lý bất đồng bộ)
         return "ok";
     }
 
     @PutMapping("/api/admin/products")
     public ProductEntity saveProduct(@RequestBody @Valid PutProductRequest request) {
+        // productId chuẩn hóa dạng BASE-QUOTE (vd: BTC-USD)
         String productId = request.getBaseCurrency() + "-" + request.getQuoteCurrency();
+
         ProductEntity product = new ProductEntity();
         product.setId(productId);
         product.setBaseCurrency(request.baseCurrency);
         product.setQuoteCurrency(request.quoteCurrency);
-        product.setBaseScale(6);
-        product.setQuoteScale(2);
+        product.setBaseScale(6);   // ví dụ BTC có thể 0.000001
+        product.setQuoteScale(2);  // ví dụ USD có 2 số thập phân
         product.setBaseMinSize(BigDecimal.ZERO);
         product.setBaseMaxSize(new BigDecimal("100000000"));
         product.setQuoteMinSize(BigDecimal.ZERO);
         product.setQuoteMaxSize(new BigDecimal("10000000000"));
-        productRepository.save(product);
+        productRepository.save(product); // lưu vào DB
 
+        // gửi lệnh cập nhật cấu hình sản phẩm sang Matching Engine
         PutProductCommand putProductCommand = new PutProductCommand();
         putProductCommand.setProductId(product.getId());
         putProductCommand.setBaseCurrency(product.getBaseCurrency());
@@ -77,6 +84,7 @@ public class AdminController {
     }
 
     public void cancelOrder(String orderId, String productId) {
+        // tạo và gửi lệnh hủy đơn hàng
         CancelOrderCommand command = new CancelOrderCommand();
         command.setProductId(productId);
         command.setOrderId(orderId);
@@ -87,10 +95,8 @@ public class AdminController {
     @Setter
     public static class PutProductRequest {
         @NotBlank
-        private String baseCurrency;
+        private String baseCurrency;  // ví dụ: BTC
         @NotBlank
-        private String quoteCurrency;
-
+        private String quoteCurrency; // ví dụ: USD
     }
-
 }
