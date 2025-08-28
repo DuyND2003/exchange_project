@@ -20,11 +20,17 @@ public class RedisConfig {
     public RedissonClient redissonClient(RedisProperties redisProperties) {
         Config config = new Config();
         SingleServerConfig singleServerConfig = config.useSingleServer();
+
+        // Lấy address từ config
         singleServerConfig.setAddress(redisProperties.getAddress());
+        // set số lượng connection trong pool
         singleServerConfig.setConnectionPoolSize(200);
+
+        // nếu có password thì set vào
         if (redisProperties.getPassword() != null && !"".equals(redisProperties.getPassword().trim())) {
             singleServerConfig.setPassword(redisProperties.getPassword());
         }
+
         return Redisson.create(config);
     }
 }

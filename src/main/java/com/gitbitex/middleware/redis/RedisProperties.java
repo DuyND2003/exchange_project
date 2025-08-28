@@ -10,6 +10,6 @@ import org.springframework.validation.annotation.Validated;
 @Setter
 @Validated
 public class RedisProperties {
-    private String address;
-    private String password;
+    private String address;   // ví dụ: redis://127.0.0.1:6379
+    private String password;  // nếu Redis có bật password
 }
