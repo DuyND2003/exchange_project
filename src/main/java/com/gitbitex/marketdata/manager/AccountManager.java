@@ -21,7 +21,16 @@ public class AccountManager {
         return accountRepository.findAccountsByUserId(userId);
     }
 
+    /**
+     * Lưu một tập các AccountEntity xuống DB.
+     * - Thoát sớm nếu không có gì để lưu (tránh hit DB).
+     * - Đo thời gian thao tác để theo dõi hiệu năng.
+     * - Ghi log số bản ghi đã lưu cùng thời lượng thực thi (ms).
+     *
+     * @param accounts tập các tài khoản cần lưu (insert/update tuỳ repository)
+     */
     public void saveAll(Collection<AccountEntity> accounts) {
+        // (Bảo vệ null) Nếu không có dữ liệu hoặc danh sách rỗng thì không làm gì
         if (accounts.isEmpty()) {
             return;
         }

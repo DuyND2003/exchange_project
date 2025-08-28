@@ -28,45 +28,70 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * CoinbaseTrader:
+ * - Vai trò: Mô phỏng một trader kết nối với Coinbase WebSocket feed.
+ * - Nhiệm vụ chính:
+ *    + Tạo user test, tạo sản phẩm BTC-USDT, nạp tiền cho user này.
+ *    + Mở kết nối WebSocket tới Coinbase để subscribe kênh full orderbook.
+ *    + Nhận message từ Coinbase và biến thành lệnh đặt/hủy trong hệ thống nội bộ.
+ *    + Định kỳ sinh lệnh test ngẫu nhiên để thử Matching Engine.
+ * - Tích hợp: sử dụng AdminController để tạo user, nạp tiền, hủy lệnh;
+ *             sử dụng OrderController để place order vào hệ thống.
+ */
 @Component
 @Slf4j
 @RequiredArgsConstructor
 public class CoinbaseTrader {
-    private static final RateLimiter rateLimiter = RateLimiter.create(10);
+    private static final RateLimiter rateLimiter = RateLimiter.create(10); // giới hạn tần suất xử lý message
     private final OrderController orderController;
-    private final ExecutorService executor = Executors.newFixedThreadPool(1);
-    private final ScheduledExecutorService scheduledExecutor = Executors.newScheduledThreadPool(1);
+    private final ExecutorService executor = Executors.newFixedThreadPool(1); // thread pool xử lý message từ WS
+    private final ScheduledExecutorService scheduledExecutor = Executors.newScheduledThreadPool(1); // thread pool chạy định kỳ
     private final AppProperties appProperties;
     private final AdminController adminController;
 
+    // Khởi tạo môi trường demo:
+    // - tạo user test
+    // - tạo cặp BTC-USDT
+    // - nạp tiền vào 2 tài khoản BTC/USDT
+    // - kết nối tới WebSocket feed Coinbase
+    // - chạy task định kỳ để test order và ping WS
     @PostConstruct
     public void init() throws URISyntaxException {
         logger.info("start");
 
+        // tạo user test
         User user = adminController.createUser("test@test.com", "12345678");
+
+        // tạo cặp BTC-USDT
         PutProductRequest putProductRequest = new PutProductRequest();
         putProductRequest.setBaseCurrency("BTC");
         putProductRequest.setQuoteCurrency("USDT");
         adminController.saveProduct(putProductRequest);
+
+        // nạp số dư lớn cho BTC và USDT để test
         adminController.deposit(user.getId(), "BTC", "100000000000");
         adminController.deposit(user.getId(), "USDT", "100000000000");
 
+        // khởi tạo WebSocket client Coinbase
         MyClient client = new MyClient(new URI("wss://ws-feed.exchange.coinbase.com"), user);
 
+        // task định kỳ mỗi giây: gọi test(user) và kiểm tra trạng thái kết nối WS
         scheduledExecutor.scheduleAtFixedRate(() -> {
             try {
                 test(user);
                 if (true) {
-                    return;
+                    return; // đoạn này hardcoded nên test sẽ chạy liên tục, code dưới không chạy
                 }
 
+                // kiểm tra kết nối WS
                 if (!client.isOpen()) {
                     try {
                         if (client.getReadyState().equals(ReadyState.NOT_YET_CONNECTED)) {
                             logger.info("connecting...: {}", client.getURI());
                             client.connectBlocking();
-                        } else if (client.getReadyState().equals(ReadyState.CLOSING) || client.getReadyState().equals(
-                                ReadyState.CLOSED)) {
+                        } else if (client.getReadyState().equals(ReadyState.CLOSING)
+                                || client.getReadyState().equals(ReadyState.CLOSED)) {
                             logger.info("reconnecting...: {}", client.getURI());
                             client.reconnectBlocking();
                         }
@@ -74,7 +99,7 @@ public class CoinbaseTrader {
                         logger.error("ws error ", e);
                     }
                 } else {
-                    client.sendPing();
+                    client.sendPing(); // giữ kết nối sống
                 }
             } catch (Exception e) {
                 logger.error("send ping error: {}", e.getMessage(), e);
@@ -82,6 +107,7 @@ public class CoinbaseTrader {
         }, 0, 1, TimeUnit.SECONDS);
     }
 
+    // Dọn dẹp resource khi bean bị destroy: đóng thread pool executor
     @PreDestroy
     public void destroy() {
         executor.shutdown();

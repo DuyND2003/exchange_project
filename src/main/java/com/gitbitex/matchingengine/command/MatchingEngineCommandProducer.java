@@ -10,7 +10,11 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.stereotype.Component;
 
 import java.util.Properties;
-
+/**
+ * Producer gửi Command tới Matching Engine qua Kafka.
+ * - Tạo KafkaProducer một lần khi bean khởi tạo (dùng lại cho mọi lần gửi).
+ * - Cấu hình ưu tiên an toàn (idempotent + acks=all) và throughput (linger/batch/compression).
+ */
 @Component
 public class MatchingEngineCommandProducer {
     private final AppProperties appProperties;
