@@ -114,6 +114,7 @@ public class CoinbaseTrader {
         scheduledExecutor.shutdown();
     }
 
+    // Sinh ngẫu nhiên một lệnh limit BUY/SELL cho BTC-USDT và gửi vào hệ thống qua OrderController
     public void test(User user) {
         PlaceOrderRequest order = new PlaceOrderRequest();
         order.setProductId("BTC-USDT");
@@ -146,33 +147,38 @@ public class CoinbaseTrader {
         private String reason;
     }
 
+    // WebSocket client: subscribe feed Coinbase, parse message và chuyển thành lệnh đặt/hủy trong hệ thống
     public class MyClient extends org.java_websocket.client.WebSocketClient {
         private final User user;
 
+        // Khởi tạo WS client với timeout 1000ms và “gắn” user thực thi lệnh
         public MyClient(URI serverUri, User user) {
             super(serverUri, new Draft_6455(), null, 1000);
             this.user = user;
         }
 
+        // Khi mở kết nối: subscribe kênh "full" cho BTC-USD (định dạng symbol theo Coinbase)
         @Override
         public void onOpen(ServerHandshake serverHandshake) {
             logger.info("open");
-
             send("{\"type\":\"subscribe\",\"product_ids\":[\"BTC-USD\"],\"channels\":[\"full\"],\"token\":\"\"}");
         }
 
+        // Nhận message: throttle bằng rateLimiter, parse JSON, map thành place/cancel order và gửi đi nền
         @Override
         public void onMessage(String s) {
-            if (!rateLimiter.tryAcquire()) {
-                return;
-            }
+            if (!rateLimiter.tryAcquire()) return;
+
             executor.execute(() -> {
                 try {
                     ChannelMessage message = JSON.parseObject(s, ChannelMessage.class);
+
+                    // Chuyển productId sàn ngoài về productId nội bộ (ví dụ thêm hậu tố 'T' -> "BTC-USDT")
+                    // NOTE: "message.getProduct_id() + 'T'" là quy ước tạm; chỉnh lại nếu mapping symbol thay đổi
                     String productId = message.getProduct_id() + "T";
+
                     switch (message.getType()) {
                         case "received":
-                            //logger.info(JSON.toJSONString(message));
                             if (message.getPrice() != null) {
                                 PlaceOrderRequest order = new PlaceOrderRequest();
                                 order.setProductId(productId);
@@ -189,6 +195,7 @@ public class CoinbaseTrader {
                             adminController.cancelOrder(message.getOrderId(), productId);
                             break;
                         default:
+                            // ignore các loại message không xử lý
                     }
                 } catch (Exception e) {
                     logger.error("error: {}", e.getMessage(), e);
@@ -196,11 +203,13 @@ public class CoinbaseTrader {
             });
         }
 
+        // Log khi WS đóng kết nối
         @Override
-        public void onClose(int i, String s, boolean b) {
-            logger.info("connection closed");
+        public void onClose(int code, String reason, boolean remote) {
+            logger.info("connection closed: {} - {}", code, reason);
         }
 
+        // Log khi WS gặp lỗi
         @Override
         public void onError(Exception e) {
             logger.error("error", e);
