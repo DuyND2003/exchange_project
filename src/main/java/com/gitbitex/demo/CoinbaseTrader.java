@@ -76,30 +76,39 @@ public class CoinbaseTrader {
         // khởi tạo WebSocket client Coinbase
         MyClient client = new MyClient(new URI("wss://ws-feed.exchange.coinbase.com"), user);
 
-        // task định kỳ mỗi giây: gọi test(user) và kiểm tra trạng thái kết nối WS
+        // Task định kỳ chạy mỗi giây:
+// - Gọi test(user) để sinh lệnh giả (BUY/SELL ngẫu nhiên).
+// - (Do có lệnh "if (true) return", phần kiểm tra WS bên dưới hiện bị vô hiệu hóa.)
+// - Nếu bỏ "return" này thì:
+//   + Kiểm tra trạng thái WebSocket client:
+//       * Nếu chưa kết nối -> connectBlocking()
+//       * Nếu đang đóng/đang đóng dở -> reconnectBlocking()
+//   + Nếu đã kết nối -> gửi ping() để giữ kết nối sống.
+// - Tóm lại: đoạn này vừa dùng để giả lập order, vừa dùng để đảm bảo WS luôn duy trì kết nối.
         scheduledExecutor.scheduleAtFixedRate(() -> {
             try {
-                test(user);
+                test(user); // sinh order ngẫu nhiên
+
                 if (true) {
-                    return; // đoạn này hardcoded nên test sẽ chạy liên tục, code dưới không chạy
+                    return; // hardcoded: khiến code bên dưới không chạy
                 }
 
-                // kiểm tra kết nối WS
+                // kiểm tra tình trạng kết nối WebSocket
                 if (!client.isOpen()) {
                     try {
                         if (client.getReadyState().equals(ReadyState.NOT_YET_CONNECTED)) {
                             logger.info("connecting...: {}", client.getURI());
-                            client.connectBlocking();
+                            client.connectBlocking(); // kết nối lần đầu
                         } else if (client.getReadyState().equals(ReadyState.CLOSING)
                                 || client.getReadyState().equals(ReadyState.CLOSED)) {
                             logger.info("reconnecting...: {}", client.getURI());
-                            client.reconnectBlocking();
+                            client.reconnectBlocking(); // reconnect nếu bị đóng
                         }
                     } catch (Exception e) {
                         logger.error("ws error ", e);
                     }
                 } else {
-                    client.sendPing(); // giữ kết nối sống
+                    client.sendPing(); // vẫn kết nối -> gửi ping giữ alive
                 }
             } catch (Exception e) {
                 logger.error("send ping error: {}", e.getMessage(), e);
