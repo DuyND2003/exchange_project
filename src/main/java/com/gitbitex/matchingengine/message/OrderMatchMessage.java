@@ -6,6 +6,15 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/**
+ * OrderMatchMessage
+ *
+ * - Thuộc nhóm `OrderBookMessage`, đại diện cho sự kiện một lệnh được khớp (match).
+ * - Chứa chi tiết trade:
+ *   + tradeId, orderId của taker & maker, userId của cả hai.
+ *   + thông tin giá, khối lượng, số tiền và hướng giao dịch (side).
+ * - Được khởi tạo với type = ORDER_MATCH.
+ */
 @Getter
 @Setter
 public class OrderMatchMessage extends OrderBookMessage {

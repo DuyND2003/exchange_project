@@ -6,7 +6,16 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.Date;
-
+/**
+ * TickerMessage
+ *
+ * - Đại diện cho dữ liệu ticker (thông tin thị trường) của một sản phẩm.
+ * - Chứa:
+ *   + Thông tin giao dịch mới nhất (tradeId, price, side, lastSize, time).
+ *   + Số liệu thống kê 24h: open/close/high/low/volume.
+ *   + Số liệu thống kê 30d: open/close/high/low/volume.
+ * - Dùng để hiển thị giá hiện tại, biến động ngắn hạn và khối lượng giao dịch.
+ */
 @Getter
 @Setter
 public class TickerMessage {

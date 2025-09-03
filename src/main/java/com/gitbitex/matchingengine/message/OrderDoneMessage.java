@@ -7,6 +7,13 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/**
+ * OrderDoneMessage
+ *
+ * - Message cụ thể khi một order kết thúc (done).
+ * - Lưu lại thông tin orderId, khối lượng còn lại, giá, side, type, userId và lý do done.
+ * - Được tạo với type = ORDER_DONE.
+ */
 @Getter
 @Setter
 public class OrderDoneMessage extends OrderBookMessage {
