@@ -8,6 +8,11 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.Date;
 
+/**
+ * PlaceOrderCommand
+ * Command để user đặt lệnh BUY/SELL.
+ * Gửi từ API → Kafka → Matching Engine để xử lý.
+ */
 @Getter
 @Setter
 public class PlaceOrderCommand extends Command {

@@ -3,7 +3,16 @@ package com.gitbitex.matchingengine;
 import com.gitbitex.matchingengine.command.PutProductCommand;
 import lombok.Getter;
 import lombok.Setter;
-
+/**
+ * Product
+ * Entity biểu diễn một cặp giao dịch (trading pair).
+ * - baseCurrency: tài sản cơ sở (vd: BTC).
+ * - quoteCurrency: tài sản định giá (vd: USD).
+ * - id: định danh duy nhất (vd: BTC-USD).
+ *
+ * Có thể khởi tạo từ PutProductCommand.
+ * Hỗ trợ clone() để copy product khi cần.
+ */
 @Getter
 @Setter
 public class Product implements Cloneable {

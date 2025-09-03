@@ -18,6 +18,34 @@ import javax.validation.Valid;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/**
+ * UserController
+ *
+ * REST API cho user management (đăng ký, đăng nhập, quản lý profile).
+ *
+ * Endpoint chính:
+ * - GET    /api/users/self
+ *   → Lấy thông tin user hiện tại (từ accessToken).
+ *
+ * - PUT    /api/users/self
+ *   → Cập nhật profile (nickname, 2FA).
+ *
+ * - POST   /api/users/accessToken
+ *   → Đăng nhập, sinh accessToken (JWT/Redis-based), trả về token + cookie.
+ *
+ * - DELETE /api/users/accessToken
+ *   → Đăng xuất, xóa accessToken trong Redis.
+ *
+ * - POST   /api/users
+ *   → Đăng ký user mới, đồng thời tự động nạp demo balance (BTC, ETH, USDT).
+ *
+ * Ý nghĩa:
+ * - Đây là controller cốt lõi để quản lý vòng đời user trong hệ thống.
+ * - Đảm bảo tính bảo mật bằng accessToken, và hỗ trợ cơ chế 2FA (twoStepVerificationType).
+ * - Sau khi signUp, user được deposit demo funds thông qua MatchingEngineCommandProducer,
+ *   giúp dễ dàng test giao dịch mà không cần nạp tiền thực tế.
+ */
+
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

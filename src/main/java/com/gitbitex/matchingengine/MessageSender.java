@@ -13,6 +13,30 @@ import org.springframework.stereotype.Component;
 
 import java.util.Properties;
 
+/**
+ * MessageSender
+ *
+ * Kafka producer để publish Message (OrderMessage, TradeMessage, AccountMessage...) từ Matching Engine.
+ *
+ * Nhiệm vụ:
+ * - Gửi Message vào topic matchingEngineMessageTopic.
+ * - Sử dụng MessageSerializer để serialize object → byte[].
+ * - Cấu hình producer an toàn:
+ *   + compression=zstd (nén, tiết kiệm băng thông).
+ *   + retries=max int (retry gần như vô hạn).
+ *   + enable.idempotence=true + acks=all (chống mất/trùng message).
+ *   + linger.ms=100, batch.size=32KB (tối ưu throughput).
+ *
+ * Thành phần:
+ * - appProperties: lấy tên topic message.
+ * - kafkaProperties: config Kafka cluster.
+ * - kafkaProducer: producer thực tế.
+ *
+ * => Đây là kênh output của Matching Engine:
+ *    + MatchingEngine → MessageSender → Kafka.
+ *    + Các PersistenceThread (Order, Trade, Account, Candle, Ticker…) sẽ consume các message này để lưu DB và broadcast real-time.
+ */
+
 @Slf4j
 @Component
 public class MessageSender {

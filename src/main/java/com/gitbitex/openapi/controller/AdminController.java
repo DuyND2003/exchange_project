@@ -20,11 +20,20 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
- * For demonstration, do not expose to external users ！！！！！！
- * For demonstration, do not expose to external users ！！！！！！
- * For demonstration, do not expose to external users ！！！！！！
+ * AdminController
+ *
+ * REST API cho admin thao tác trực tiếp với hệ thống.
+ *
+ * Endpoint chính:
+ * - GET /api/admin/createUser: tạo mới user (hoặc trả về user nếu đã tồn tại).
+ * - GET /api/admin/deposit: nạp tiền cho user, tạo DepositCommand gửi sang Matching Engine.
+ * - PUT /api/admin/products: thêm hoặc cập nhật product (cặp giao dịch), lưu DB và sync sang Matching Engine.
+ * - cancelOrder(): hủy một order bằng CancelOrderCommand (không public endpoint).
+ *
+ * Ý nghĩa:
+ * - AdminController là “cổng” cho các thao tác quản trị, không phải API cho trader.
+ * - Tất cả hành động đều được chuyển thành Command gửi tới Matching Engine để xử lý đồng bộ với hệ thống khớp lệnh.
  */
-
 @RestController
 @RequiredArgsConstructor
 public class AdminController {

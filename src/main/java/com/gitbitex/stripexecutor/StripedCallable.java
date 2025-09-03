@@ -26,5 +26,14 @@ import java.util.concurrent.Callable;
  * @author Dr Heinz M. Kabutz
  * @see StripedExecutorService
  */
+/**
+ * Là một Callable<V> có stripe.
+ *
+ * - Tương tự StripedRunnable nhưng có kết quả trả về (Future).
+ * - getStripe() cho biết task thuộc stripe nào.
+ *
+ * Dùng khi cần tính toán song song nhưng vẫn muốn
+ * các task cùng stripe chạy lần lượt.
+ */
 public interface StripedCallable<V> extends Callable<V>, StripedObject {
 }

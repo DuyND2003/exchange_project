@@ -11,6 +11,28 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * AccountRepository
+ *
+ * Layer: Repository (Data Access Layer)
+ *
+ * Nhiệm vụ chính:
+ * - Cung cấp các phương thức truy vấn và ghi dữ liệu cho AccountEntity trong MongoDB.
+ * - Quản lý index để đảm bảo tính duy nhất (unique) theo cặp (userId, currency).
+ *
+ * Hành vi:
+ * - findAccountsByUserId(userId): Lấy danh sách tất cả tài khoản của một user.
+ * - saveAll(accounts): Lưu hoặc cập nhật nhiều AccountEntity cùng lúc bằng bulkWrite.
+ *      + Dùng ReplaceOneModel với upsert(true) → nếu tồn tại thì update, nếu chưa có thì insert.
+ *      + ordered(false) → tăng tốc độ khi batch lớn, không phụ thuộc thứ tự ghi.
+ *
+ * Thành phần sử dụng:
+ * - AccountManager: gọi repository này để đọc/ghi dữ liệu account khi xử lý logic kinh doanh.
+ * - AccountPersistenceThread (trong Bootstrap): đồng bộ account từ Kafka/Engine sang DB qua repository này.
+ *
+ * => Đây là lớp DAO chuyên trách cho AccountEntity, đóng vai trò cầu nối giữa domain service
+ *    (AccountManager) và MongoDB, giúp tách biệt rõ ràng tầng business logic và tầng persistence.
+ */
 @Component
 public class AccountRepository {
     private final MongoCollection<AccountEntity> collection;

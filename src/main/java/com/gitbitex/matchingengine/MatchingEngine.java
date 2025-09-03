@@ -15,6 +15,36 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * MatchingEngine
+ *
+ * Thành phần trung tâm của hệ thống trading – xử lý toàn bộ command (đặt lệnh, hủy lệnh, nạp tiền, thêm sản phẩm).
+ * Lưu trữ OrderBook cho từng product, quản lý account và product book, và phát sinh message để đồng bộ trạng thái.
+ *
+ * Nhiệm vụ:
+ * - Nhận command từ Kafka → executeCommand():
+ *   + PlaceOrderCommand → thêm order vào OrderBook, thử khớp lệnh.
+ *   + CancelOrderCommand → hủy order trong OrderBook.
+ *   + DepositCommand → nạp tiền, cập nhật AccountBook.
+ *   + PutProductCommand → thêm sản phẩm mới, tạo OrderBook tương ứng.
+ * - Gửi CommandStartMessage và CommandEndMessage để đánh dấu tiến trình xử lý command (theo offset).
+ * - Quản lý sequence cho message, giúp đảm bảo thứ tự và đồng bộ.
+ * - Khởi động: restoreSnapshot() từ EngineSnapshotManager để khôi phục state (accounts, orders, products) khi restart.
+ *
+ * Thành phần chính:
+ * - orderBooks: Map productId → OrderBook.
+ * - accountBook: quản lý số dư user (available/hold).
+ * - productBook: quản lý danh sách sản phẩm giao dịch.
+ * - stateStore (EngineSnapshotManager): đọc/ghi snapshot state xuống MongoDB.
+ * - messageSender: gửi các message event (OrderMessage, AccountMessage, TradeMessage…).
+ *
+ * => Đây là “bộ não” của sàn giao dịch:
+ *    - Xử lý command từ user/admin.
+ *    - Cập nhật OrderBook/AccountBook/ProductBook.
+ *    - Sinh ra message để persistence layer lưu DB và feed layer broadcast real-time.
+ *    - Đảm bảo hệ thống có thể khôi phục an toàn từ snapshot nếu bị restart/rebalance.
+ */
+
 @Slf4j
 public class MatchingEngine {
     private final Map<String, OrderBook> orderBooks = new HashMap<>();

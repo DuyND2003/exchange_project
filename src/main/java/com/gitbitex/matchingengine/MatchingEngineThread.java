@@ -12,6 +12,29 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * MatchingEngineThread
+ *
+ * Thread chính của Matching Engine, chạy Kafka consumer để đọc command từ topic và xử lý.
+ *
+ * Nhiệm vụ:
+ * - Subscribe vào Kafka topic chứa command (matchingEngineCommandTopic).
+ * - Khi được assign partition:
+ *   + Lấy MatchingEngine đã chuẩn bị sẵn từ MatchingEngineLoader.
+ *   + Nếu có offset trong snapshot → seek đến offset+1 để tránh xử lý lặp.
+ * - doPoll():
+ *   + Poll các Command từ Kafka.
+ *   + Với mỗi command → gọi matchingEngine.executeCommand(command, offset).
+ *
+ * Thành phần:
+ * - matchingEngineLoader: cung cấp MatchingEngine đã khởi tạo từ snapshot.
+ * - matchingEngine: instance đang chạy, xử lý tất cả command.
+ * - appProperties: lấy config (topic name).
+ *
+ * => Đây là "entry point" đưa command từ Kafka vào bộ não MatchingEngine,
+ *    giúp hệ thống vận hành real-time, đồng bộ với offset trong snapshot để đảm bảo không mất/lặp lệnh.
+ */
+
 @Slf4j
 public class MatchingEngineThread extends KafkaConsumerThread<String, Command>
         implements ConsumerRebalanceListener {

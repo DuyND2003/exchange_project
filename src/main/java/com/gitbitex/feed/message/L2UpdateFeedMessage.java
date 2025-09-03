@@ -21,6 +21,7 @@ import java.util.List;
  * ]
  * }
  */
+// //bắn update của order book (Level 2).
 @Getter
 @Setter
 public class L2UpdateFeedMessage {

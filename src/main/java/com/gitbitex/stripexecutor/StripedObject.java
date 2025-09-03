@@ -26,6 +26,16 @@ package com.gitbitex.stripexecutor;
  * @author Dr Heinz M. Kabutz
  * @see StripedExecutorService
  */
+/**
+ * Định nghĩa interface cho các task có "stripe".
+ *
+ * Stripe = một khóa định danh (ví dụ: userId, accountId, orderBookId).
+ * - Các task cùng stripe sẽ được gom vào một hàng đợi và xử lý nối tiếp.
+ * - Các stripe khác nhau có thể chạy song song.
+ *
+ * => Dùng trong hệ thống cần đảm bảo tuần tự cho từng entity,
+ *    nhưng vẫn tận dụng parallelism giữa nhiều entity khác nhau.
+ */
 public interface StripedObject {
     Object getStripe();
 }

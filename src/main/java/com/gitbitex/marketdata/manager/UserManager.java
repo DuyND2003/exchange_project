@@ -11,6 +11,50 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+/**
+ * UserManager
+ *
+ * Layer: Domain Service / User Management
+ *
+ * Nhiệm vụ chính:
+ * - Quản lý người dùng (User).
+ * - Tạo tài khoản, xác thực đăng nhập, quản lý access token (Redis).
+ *
+ * Các hành vi chính:
+ * - createUser(email, password):
+ *      + Kiểm tra email đã tồn tại chưa trong DB.
+ *      + Nếu chưa, tạo User mới với UUID, sinh salt riêng và hash password.
+ *      + Lưu User vào DB qua UserRepository.
+ *
+ * - generateAccessToken(user, sessionId):
+ *      + Sinh accessToken dạng "userId:sessionId:secret".
+ *      + Secret được tạo từ userId + email + passwordHash.
+ *      + Lưu token vào Redis với TTL = 14 ngày.
+ *
+ * - deleteAccessToken(accessToken):
+ *      + Xoá accessToken trong Redis → user sẽ bị đăng xuất.
+ *
+ * - getUserByAccessToken(accessToken):
+ *      + Kiểm tra token có tồn tại trong Redis không.
+ *      + Tách accessToken thành 3 phần (userId, sessionId, secret).
+ *      + Tìm User từ DB theo userId.
+ *      + So sánh secret với secret sinh lại từ User.
+ *      + Nếu khớp → trả về User, ngược lại → null.
+ *
+ * - getUser(email, password):
+ *      + Tìm User theo email.
+ *      + Hash password nhập vào với salt, so sánh với passwordHash trong DB.
+ *      + Nếu khớp → trả về User, ngược lại → null.
+ *
+ * Private helper:
+ * - encryptPassword: Hash password + salt bằng MD5.
+ * - generateAccessTokenSecret: Sinh secret cho token từ userId + email + passwordHash.
+ * - redisKeyForAccessToken: Sinh key Redis với prefix "token.".
+ *
+ * Ý nghĩa:
+ * - Đảm bảo hệ thống có thể quản lý đăng ký, đăng nhập và xác thực người dùng.
+ * - Dùng Redis để lưu accessToken cho hiệu năng cao và dễ kiểm soát thời gian sống của phiên đăng nhập.
+ */
 
 @Component
 @RequiredArgsConstructor

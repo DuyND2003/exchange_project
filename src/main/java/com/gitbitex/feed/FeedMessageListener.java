@@ -17,33 +17,79 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 
+/*
+🎯 Mục đích của FeedMessageListener
+Đây là một listener chạy khi ứng dụng khởi động (@PostConstruct).
+Nhiệm vụ chính:
+Lắng nghe các kênh Redis pub/sub (order, account, trade, ticker, candle, l2_batch, orderBookLog).
+Khi có message mới → parse JSON sang object tương ứng.
+Chuyển đổi message nội bộ (từ Matching Engine, Redis) thành message “feed” cho client (WebSocket).
+Dùng SessionManager để broadcast dữ liệu real-time đến client đã subscribe.
+👉 Nói cách khác:
+FeedMessageListener là cầu nối giữa backend events (engine, redis) và client WebSocket feed.
+-------------------------------------------------------------------------------------------
+Ví dụ
+1. Người dùng A đặt lệnh BUY BTC-USDT.
+2. Matching Engine xử lý → gửi event order và account lên Redis.
+3. FeedMessageListener nhận event này → convert sang OrderFeedMessage + AccountFeedMessage.
+4. SessionManager.broadcast(...) gửi tới đúng client WebSocket đã subscribe.
+5. App/web của user A thấy ngay số dư thay đổi + order state real-time.
+ */
 @Component
 @Slf4j
 @RequiredArgsConstructor
 public class FeedMessageListener {
     private final RedissonClient redissonClient;
+    // Client để kết nối Redis, lắng nghe pub/sub messages
+
     private final SessionManager sessionManager;
+    // Quản lý WebSocket sessions, dùng để broadcast message xuống client
+
     private final StripedExecutorService callbackExecutor =
             new StripedExecutorService(Runtime.getRuntime().availableProcessors());
-
+    // Executor đặc biệt: đảm bảo các task có cùng "stripe key" (ví dụ userId)
+    // được xử lý tuần tự -> tránh race condition khi cập nhật số dư / order
     @PostConstruct
     public void run() {
+        // Khi app start, đăng ký listener cho các topic Redis
+
+        // Lắng nghe topic "order"
         redissonClient.getTopic("order", StringCodec.INSTANCE).addListener(String.class, (c, msg) -> {
+            // parse JSON string thành OrderMessage
             OrderMessage orderMessage = JSON.parseObject(msg, OrderMessage.class);
+
+            /*
+            callbackExecutor.execute(userId, runnable) = đưa công việc vào hàng đợi của user đó →
+            đảm bảo mọi event liên quan đến user được xử lý theo đúng thứ tự, không bị race condition,
+             trong khi vẫn cho phép xử lý song song giữa các user khác nhau.
+             */
             callbackExecutor.execute(orderMessage.getOrder().getUserId(), () -> {
+                // dùng userId làm stripe -> các event cùng user được xử lý tuần tự
                 String channel = orderMessage.getOrder().getUserId() + "." + orderMessage.getOrder().getProductId() + ".order";
+                // kênh WebSocket theo userId.productId.order
                 sessionManager.broadcast(channel, orderFeedMessage(orderMessage));
+                // gửi OrderFeedMessage cho client subscribe channel này
             });
         });
-
+        // Lắng nghe topic "account"
         redissonClient.getTopic("account", StringCodec.INSTANCE).addListener(String.class, (c, msg) -> {
             AccountMessage accountMessage = JSON.parseObject(msg, AccountMessage.class);
+            // parse JSON thành AccountMessage
             callbackExecutor.execute(accountMessage.getAccount().getUserId(), () -> {
+                // stripe theo userId để giữ consistency số dư
                 String channel = accountMessage.getAccount().getUserId() + "." + accountMessage.getAccount().getCurrency() + ".funds";
+                // kênh WebSocket theo userId.currency.funds
                 sessionManager.broadcast(channel, accountFeedMessage(accountMessage));
+                // gửi AccountFeedMessage cho client -> update balance realtime
             });
         });
-
+        /*
+        Order / Account events → liên quan trực tiếp đến một userId. Nếu 2 event cùng user đến cùng lúc,
+        cần đảm bảo xử lý theo thứ tự để số dư và trạng thái order không bị sai lệch -> dùng callbackExecutor
+        Trade events → liên quan đến productId, không phải user.Một trade có thể ảnh hưởng đến nhiều user cùng lúc (taker + maker).
+        Thông tin trade chỉ cần broadcast xuống kênh chung theo productId,Thứ tự trade đã được đảm bảo sẵn bởi matching engine.
+        Vì vậy không cần serialize thêm bằng callbackExecutor.
+         */
         redissonClient.getTopic("trade", StringCodec.INSTANCE).addListener(String.class, (c, msg) -> {
             TradeMessage tradeMessage = JSON.parseObject(msg, TradeMessage.class);
             String channel = tradeMessage.getTrade().getProductId() + ".match";

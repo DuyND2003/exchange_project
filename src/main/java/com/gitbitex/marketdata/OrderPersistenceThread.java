@@ -19,6 +19,48 @@ import org.redisson.client.codec.StringCodec;
 import java.time.Duration;
 import java.util.*;
 
+/**
+ * OrderPersistenceThread
+ *
+ * Layer: Infrastructure Service (Persistence & Messaging Integration)
+ *
+ * Nhiệm vụ chính:
+ * - Lắng nghe OrderMessage từ Kafka (topic matchingEngineMessageTopic).
+ * - Chuyển đổi OrderMessage → OrderEntity để lưu DB.
+ * - Publish OrderMessage ra Redis topic "order" để phục vụ WebSocket feed cho client.
+ *
+ * Hành vi:
+ * - doSubscribe():
+ *      + Subscribe Kafka consumer vào topic chứa message từ Matching Engine.
+ *
+ * - doPoll():
+ *      + Poll batch record từ Kafka (timeout 5s).
+ *      + Với mỗi OrderMessage:
+ *          * Chuyển sang OrderEntity (orderEntity()).
+ *          * Lưu vào map tạm (orders).
+ *          * Publish OrderMessage ra Redis topic "order".
+ *      + Sau khi duyệt batch → gọi orderManager.saveAll() để lưu toàn bộ xuống DB.
+ *      + Commit offset async để xác nhận batch đã xử lý.
+ *
+ * - orderEntity(orderMessage):
+ *      + Chuyển đổi Order → OrderEntity.
+ *      + Mapping đầy đủ các trường: id, sequence, productId, userId, status, price, size, funds, clientOid, side, type, time.
+ *      + Tính toán thêm:
+ *          * filledSize = size - remainingSize.
+ *          * executedValue = funds - remainingFunds.
+ *      + set createdAt = thời điểm hiện tại (server time).
+ *
+ * Thành phần sử dụng:
+ * - OrderManager: lưu danh sách OrderEntity xuống MongoDB.
+ * - RedissonClient (orderTopic): publish OrderMessage cho FeedMessageListener/WebSocket.
+ * - API Layer (OrderController): khi user query lịch sử lệnh → đọc từ DB đã được persistence thread lưu.
+ *
+ * => Đây là thread persistence chuyên trách cho **Order**:
+ *    + Kafka → DB: đảm bảo dữ liệu order được ghi bền vững.
+ *    + Kafka → Redis → WebSocket: đảm bảo client thấy order real-time (trạng thái OPEN/FILLED/CANCELLED).
+ *    Là một mắt xích quan trọng trong pipeline xử lý lệnh của hệ thống trading.
+ */
+
 @Slf4j
 public class OrderPersistenceThread extends KafkaConsumerThread<String, Message> implements ConsumerRebalanceListener {
     private final AppProperties appProperties;

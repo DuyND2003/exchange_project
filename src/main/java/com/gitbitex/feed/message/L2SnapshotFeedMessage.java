@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.BeanUtils;
 
+//bắn snapshot của order book (Level 2).
 @Getter
 @Setter
 public class L2SnapshotFeedMessage extends L2OrderBook {

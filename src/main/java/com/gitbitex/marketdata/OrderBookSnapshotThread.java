@@ -21,6 +21,47 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.concurrent.ConcurrentHashMap;
+/**
+ * OrderBookSnapshotThread
+ *
+ * Layer: Infrastructure Service (Market Data Snapshot & Persistence)
+ *
+ * Nhiệm vụ chính:
+ * - Lắng nghe OrderMessage từ Kafka để duy trì OrderBook nội bộ (theo productId).
+ * - Cập nhật OrderBook khi có order mới (OPEN) hoặc order bị huỷ/khớp (không còn OPEN).
+ * - Định kỳ sinh snapshot L2OrderBook (depth 25) và lưu vào Redis qua OrderBookSnapshotManager.
+ * - Kết hợp với EngineSnapshotManager để khôi phục trạng thái OrderBook khi rebalance partition.
+ *
+ * Hành vi:
+ * - onPartitionsAssigned():
+ *      + Khi consumer được assign partition mới, khôi phục trạng thái từ EngineSnapshotManager.
+ *      + Restore message offset và toàn bộ OrderBook (theo từng product).
+ *
+ * - doSubscribe(): Subscribe vào topic chứa message từ Matching Engine.
+ *
+ * - doPoll():
+ *      + Poll record từ Kafka (timeout 5s).
+ *      + Với mỗi OrderMessage:
+ *          * Nếu order.status = OPEN → add vào OrderBook.
+ *          * Ngược lại → remove khỏi OrderBook.
+ *          * Cập nhật sequence của OrderBook.
+ *      + Với mỗi OrderBook:
+ *          * Nếu chưa có snapshot L2, hoặc chênh lệch sequence > 1000, hoặc snapshot quá 1s → sinh snapshot mới.
+ *          * Gọi takeL2OrderBookSnapshot() để lưu snapshot L2 batch vào Redis và update cache.
+ *
+ * - getOrderBook(productId): Lấy hoặc tạo mới OrderBook trong cache.
+ * - takeL2OrderBookSnapshot(orderBook): Tạo snapshot L2 (depth 25), lưu vào Redis, log sequence.
+ *
+ * Thành phần sử dụng:
+ * - OrderBookSnapshotManager: lưu L2 snapshot vào Redis và publish notify.
+ * - EngineSnapshotManager: khôi phục trạng thái OrderBook khi consumer rebalance.
+ * - Feed layer (WebSocket): lấy snapshot từ Redis để phát cho client subscribe channel "level2".
+ *
+ * => Đây là cầu nối quan trọng giữa Matching Engine (Kafka output) và WebSocket feed:
+ *    + Duy trì OrderBook nội bộ (nguồn dữ liệu chính xác).
+ *    + Định kỳ snapshot L2 để phát real-time cho trader client.
+ *    + Đảm bảo khả năng khôi phục khi Kafka consumer bị rebalance hoặc restart.
+ */
 
 @Slf4j
 public class OrderBookSnapshotThread extends KafkaConsumerThread<String, Message> implements ConsumerRebalanceListener {

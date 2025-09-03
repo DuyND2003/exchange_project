@@ -3,6 +3,7 @@ package com.gitbitex.feed.message;
 import lombok.Getter;
 import lombok.Setter;
 
+// bắn nến OHLCV.
 @Getter
 @Setter
 public class CandleFeedMessage {

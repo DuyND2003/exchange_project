@@ -27,7 +27,23 @@ import java.math.RoundingMode;
 import java.util.Date;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+/**
+ * OrderController
+ *
+ * REST API cho user quản lý lệnh (order).
+ *
+ * Endpoint chính:
+ * - POST   /api/orders      : tạo order mới → sinh PlaceOrderCommand, gửi sang Matching Engine.
+ * - DELETE /api/orders/{id} : hủy 1 order theo id → sinh CancelOrderCommand.
+ * - DELETE /api/orders      : hủy tất cả order theo product/side của user hiện tại.
+ * - GET    /api/orders      : lấy danh sách order (phân trang, lọc theo productId, status).
+ *
+ * Ý nghĩa:
+ * - Đây là API quan trọng nhất ở tầng giao dịch của user.
+ * - Tất cả order đều được chuẩn hóa (format theo scale) và validate trước khi gửi sang Matching Engine.
+ * - Matching Engine sẽ quyết định khớp lệnh và phát sinh Trade/OrderMessage, còn controller chỉ chịu trách nhiệm
+ *   chuyển đổi request → Command và quản lý quyền truy cập.
+ */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

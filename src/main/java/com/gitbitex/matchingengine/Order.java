@@ -10,6 +10,16 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.Date;
 
+/**
+ * Order
+ * Entity biểu diễn một lệnh giao dịch trong OrderBook.
+ * Gồm các thông tin: id, userId, productId, type (LIMIT/MARKET), side (BUY/SELL),
+ * price, size, funds, remainingSize, remainingFunds, status...
+ *
+ * - Có thể khởi tạo từ PlaceOrderCommand.
+ * - Hỗ trợ clone() để copy order khi cần xử lý song song.
+ */
+
 @Getter
 @Setter
 public class Order implements Cloneable {

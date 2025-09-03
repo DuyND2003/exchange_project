@@ -4,6 +4,7 @@ import com.gitbitex.marketdata.entity.Ticker;
 import lombok.Getter;
 import lombok.Setter;
 
+// bắn dữ liệu giá/ticker theo thời gian thực.
 @Getter
 @Setter
 public class TickerFeedMessage {

@@ -43,6 +43,25 @@ import java.util.concurrent.locks.ReentrantLock;
  *
  * @author Dr Heinz M. Kabutz
  */
+
+/**
+ * ExecutorService hỗ trợ cơ chế "striped execution".
+ *
+ * Cách hoạt động:
+ * - Nếu task là StripedObject → hệ thống lấy stripe key →
+ *   đưa task vào SerialExecutor của stripe đó → xử lý nối tiếp (FIFO).
+ * - Nếu task không phải StripedObject → gửi thẳng cho thread pool gốc.
+ *
+ * Nội bộ:
+ * - Dùng Map<Object, SerialExecutor> để quản lý hàng đợi theo stripe.
+ * - SerialExecutor đảm bảo chỉ 1 task active trong stripe tại một thời điểm.
+ * - Khi stripe trống → SerialExecutor tự remove khỏi Map để tránh memory leak.
+ *
+ * Ứng dụng:
+ * - Thường dùng trong hệ thống tài chính, giao dịch:
+ *   + đảm bảo tính tuần tự cho cùng một account/order,
+ *   + vẫn cho phép song song giữa nhiều account khác nhau.
+ */
 public class StripedExecutorService extends AbstractExecutorService {
     /**
      * The default submit() method creates a new FutureTask and

@@ -13,7 +13,20 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+/**
+ * AppController
+ *
+ * REST API cho phép user quản lý ứng dụng (API key/secret).
+ *
+ * Endpoint:
+ * - GET  /api/apps: lấy danh sách app của user hiện tại.
+ * - POST /api/apps: tạo app mới (tạo accessKey, secretKey ngẫu nhiên).
+ * - DELETE /api/apps/{appId}: xóa app (chỉ cho phép chủ sở hữu).
+ *
+ * Ý nghĩa:
+ * - Cung cấp cơ chế để user tự tạo và quản lý API key cho trading bot hoặc client bên ngoài.
+ * - Mỗi app gắn với userId, có key/secret riêng để xác thực.
+ */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

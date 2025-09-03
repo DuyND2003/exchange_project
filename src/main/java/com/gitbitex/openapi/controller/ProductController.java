@@ -21,6 +21,34 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * ProductController
+ *
+ * REST API cho thông tin sản phẩm (cặp giao dịch) và dữ liệu thị trường.
+ *
+ * Endpoint chính:
+ * - GET /api/products
+ *   → Danh sách các sản phẩm (trading pairs) hiện có.
+ *
+ * - GET /api/products/{productId}/trades
+ *   → Lấy 50 giao dịch (Trade) gần nhất của một sản phẩm.
+ *
+ * - GET /api/products/{productId}/candles?granularity=&limit=
+ *   → Lấy dữ liệu nến (OHLCV) theo khung thời gian (granularity).
+ *   → Trả về dạng list [time, low, high, open, close, volume].
+ *
+ * - GET /api/products/{productId}/book?level=
+ *   → Lấy snapshot order book theo level:
+ *     + level=1 → L1 (best bid/ask).
+ *     + level=2 → L2 (depth snapshot từ Redis batch).
+ *     + level=3 → L3 (chi tiết từng order).
+ *
+ * Ý nghĩa:
+ * - Đây là API công khai để trader và UI client lấy dữ liệu thị trường.
+ * - Kết hợp dữ liệu từ DB (Trade, Candle, ProductEntity) và từ Redis snapshot (OrderBook).
+ * - Cung cấp nguồn dữ liệu cho biểu đồ giá, order book và lịch sử giao dịch.
+ */
+
 @RestController()
 @RequiredArgsConstructor
 public class ProductController {

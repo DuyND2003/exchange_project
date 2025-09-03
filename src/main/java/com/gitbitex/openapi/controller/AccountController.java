@@ -14,7 +14,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
+/**
+ * AccountController
+ *
+ * REST API cho phép user lấy thông tin tài khoản (balances).
+ *
+ * Endpoint:
+ * - GET /api/accounts?currency=BTC,ETH,USDT
+ *   + Nhận danh sách currency cần truy vấn.
+ *   + Trả về danh sách AccountDto tương ứng, đúng thứ tự request.
+ *   + Nếu user chưa đăng nhập → trả 401 UNAUTHORIZED.
+ *
+ * Luồng xử lý:
+ * - Lấy toàn bộ AccountEntity của user từ AccountManager.
+ * - Đưa vào map {currency -> account} để tra cứu nhanh.
+ * - Với mỗi currency client yêu cầu:
+ *   + Nếu tồn tại → map sang AccountDto.
+ *   + Nếu không có → trả AccountDto với available=0, hold=0.
+ *
+ * Ý nghĩa:
+ * - Đảm bảo client luôn nhận đủ số lượng phần tử bằng đúng số currency yêu cầu.
+ * - Trả về số dư dạng String để tránh lỗi precision khi serialize JSON.
+ */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -22,42 +43,39 @@ public class AccountController {
     private final AccountManager accountManager;
 
     @GetMapping("/accounts")
-    public List<AccountDto> getAccounts(@RequestParam(name = "currency") List<String> currencies, // nhận danh sách mã tiền tệ cần truy vấn
-                                        @RequestAttribute(required = false) User currentUser) {   // user đã được inject từ filter/interceptor
+    public List<AccountDto> getAccounts(@RequestParam(name = "currency") List<String> currencies,
+                                        @RequestAttribute(required = false) User currentUser) {
         if (currentUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); // chưa đăng nhập -> 401
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
 
-        List<AccountEntity> accounts = accountManager.getAccounts(currentUser.getId()); // lấy toàn bộ tài khoản của user
-
-        // Tạo map {currency -> account} để tra cứu O(1) theo mã tiền tệ
+        List<AccountEntity> accounts = accountManager.getAccounts(currentUser.getId());
         Map<String, AccountEntity> accountByCurrency = accounts.stream()
                 .collect(Collectors.toMap(AccountEntity::getCurrency, x -> x));
 
         List<AccountDto> accountDtoList = new ArrayList<>();
-        for (String currency : currencies) { // trả về đúng thứ tự và đúng các currency client yêu cầu
+        for (String currency : currencies) {
             AccountEntity account = accountByCurrency.get(currency);
             if (account != null) {
-                accountDtoList.add(accountDto(account)); // có tài khoản -> map sang DTO
+                accountDtoList.add(accountDto(account));
             } else {
-                // Không có tài khoản cho currency này -> trả về số dư mặc định "0"
                 AccountDto accountDto = new AccountDto();
                 accountDto.setCurrency(currency);
-                accountDto.setAvailable("0"); // available mặc định
-                accountDto.setHold("0");      // hold mặc định
+                accountDto.setAvailable("0");
+                accountDto.setHold("0");
                 accountDtoList.add(accountDto);
             }
         }
-        return accountDtoList; // luôn trả list có cùng kích thước với tham số currencies
+        return accountDtoList;
     }
 
     private AccountDto accountDto(AccountEntity account) {
         AccountDto accountDto = new AccountDto();
         accountDto.setId(account.getId());
         accountDto.setCurrency(account.getCurrency());
-        // BigDecimal -> String; nếu null thì fallback "0" để tránh NPE và thống nhất định dạng JSON
         accountDto.setAvailable(account.getAvailable() != null ? account.getAvailable().toPlainString() : "0");
         accountDto.setHold(account.getHold() != null ? account.getHold().toPlainString() : "0");
         return accountDto;
     }
 }
+

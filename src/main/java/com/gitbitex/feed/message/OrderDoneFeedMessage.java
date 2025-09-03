@@ -16,6 +16,7 @@ import lombok.Setter;
  * "remaining_size": "0"
  * }
  */
+// Thong bao trang thai lenh
 @Getter
 @Setter
 public class OrderDoneFeedMessage {

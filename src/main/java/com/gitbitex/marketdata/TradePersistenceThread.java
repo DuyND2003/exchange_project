@@ -22,6 +22,47 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * TradePersistenceThread
+ *
+ * Layer: Infrastructure Service (Persistence & Messaging Integration)
+ *
+ * Nhiệm vụ chính:
+ * - Lắng nghe TradeMessage từ Kafka (topic matchingEngineMessageTopic).
+ * - Chuyển đổi TradeMessage → TradeEntity để lưu DB.
+ * - Publish TradeMessage ra Redis topic "trade" để Feed/WebSocket layer broadcast cho client.
+ *
+ * Hành vi:
+ * - doSubscribe():
+ *      + Subscribe Kafka consumer vào topic chứa message từ Matching Engine.
+ *
+ * - doPoll():
+ *      + Poll batch record từ Kafka (timeout 5s).
+ *      + Với mỗi TradeMessage:
+ *          * Convert thành TradeEntity (tradeEntity()).
+ *          * Gom vào map tạm.
+ *          * Publish tradeMessage ra Redis topic "trade".
+ *      + Sau khi duyệt batch → gọi tradeManager.saveAll() để lưu toàn bộ xuống DB.
+ *      + Commit offset async để xác nhận batch đã xử lý thành công.
+ *
+ * - tradeEntity(tradeMessage):
+ *      + Mapping đầy đủ các trường từ Trade → TradeEntity:
+ *          * id = productId-sequence (unique key).
+ *          * sequence, time, size, price, productId.
+ *          * makerOrderId, takerOrderId, side.
+ *
+ * Thành phần sử dụng:
+ * - TradeManager: lưu danh sách TradeEntity xuống MongoDB.
+ * - RedissonClient (tradeTopic): publish TradeMessage để WebSocket feed phát cho client subscribe channel "match".
+ * - TickerThread / CandleMakerThread: tiêu thụ dữ liệu trade để tính toán ticker và candle.
+ * - API Layer (TradeController): trả về lịch sử giao dịch (recent trades) cho trader UI/bot.
+ *
+ * => Đây là thread persistence chuyên trách cho **Trade**:
+ *    + Kafka → DB: đảm bảo lịch sử giao dịch được lưu bền vững.
+ *    + Kafka → Redis → WebSocket: đảm bảo client thấy trade real-time (khớp lệnh mới).
+ *    Cùng với OrderPersistenceThread và AccountPersistenceThread, nó hoàn thiện pipeline persistence
+ *    cho ba loại dữ liệu cốt lõi của sàn: Order – Trade – Account.
+ */
 @Slf4j
 public class TradePersistenceThread extends KafkaConsumerThread<String, Message> implements ConsumerRebalanceListener {
     private final TradeManager tradeManager;

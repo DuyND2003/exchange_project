@@ -14,6 +14,39 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * OrderRepository
+ *
+ * Layer: Repository (Data Access Layer)
+ *
+ * Nhiệm vụ chính:
+ * - Quản lý dữ liệu lệnh (OrderEntity) trong MongoDB.
+ * - Hỗ trợ tìm kiếm, phân trang, và lưu trữ (insert/update) các order.
+ * - Tạo index để tối ưu query theo userId, productId, sequence.
+ *
+ * Hành vi:
+ * - findByOrderId(orderId): Lấy một OrderEntity theo _id.
+ *
+ * - findAll(userId, productId, status, side, pageIndex, pageSize):
+ *      + Cho phép lọc theo userId (ai đặt lệnh), productId (cặp giao dịch), status (OPEN, FILLED, CANCELLED…), side (BUY/SELL).
+ *      + Kết hợp nhiều filter bằng AND.
+ *      + Đếm tổng số kết quả (count).
+ *      + Trả về danh sách order đã sort theo sequence giảm dần (order mới nhất trước), kèm phân trang (PagedList).
+ *
+ * - saveAll(orders):
+ *      + Lưu nhiều order bằng bulkWrite.
+ *      + Sử dụng ReplaceOneModel với upsert(true) → update nếu đã tồn tại, insert nếu chưa có.
+ *      + ordered(false) → tăng hiệu năng batch, không yêu cầu thứ tự ghi.
+ *
+ * Thành phần sử dụng:
+ * - OrderManager: xử lý logic quản lý lệnh và gọi repository này để đọc/ghi.
+ * - Persistence threads: đồng bộ kết quả từ Matching Engine xuống DB.
+ * - API Layer (OrderController): khi user query lịch sử lệnh, sẽ đọc dữ liệu qua repository này.
+ *
+ * => Đây là DAO trung tâm cho dữ liệu Order.
+ *    Nó giúp tách biệt rõ ràng domain service (OrderManager, Matching Engine) với tầng persistence,
+ *    đảm bảo việc lưu/đọc order nhanh, có index hỗ trợ, và dễ dàng phục vụ API real-time + history query.
+ */
 @Component
 public class OrderRepository {
     private final MongoCollection<OrderEntity> collection;

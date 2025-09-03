@@ -3,6 +3,7 @@ package com.gitbitex.feed.message;
 import lombok.Getter;
 import lombok.Setter;
 
+// bắn thông tin tài khoản khi thay đổi số dư.
 @Getter
 @Setter
 public class AccountFeedMessage {

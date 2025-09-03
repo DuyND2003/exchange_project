@@ -12,6 +12,34 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * CandleRepository
+ *
+ * Layer: Repository (Data Access Layer)
+ *
+ * Nhiệm vụ chính:
+ * - Quản lý dữ liệu nến (Candle) trong MongoDB.
+ * - Hỗ trợ CRUD và query có phân trang để phục vụ hiển thị biểu đồ giá (chart) và phân tích kỹ thuật.
+ *
+ * Hành vi:
+ * - findById(id): Tìm một Candle theo _id.
+ * - findAll(productId, granularity, pageIndex, pageSize):
+ *      + Lọc theo productId (cặp giao dịch) và granularity (độ phân giải: 1m, 5m, 1h…).
+ *      + Sắp xếp giảm dần theo time.
+ *      + Hỗ trợ phân trang (PagedList).
+ *      + Trả về cả danh sách candle và tổng số bản ghi (count).
+ * - saveAll(candles):
+ *      + Lưu danh sách Candle bằng bulkWrite.
+ *      + Sử dụng ReplaceOneModel với upsert(true) → update nếu có, insert nếu chưa tồn tại.
+ *
+ * Thành phần sử dụng:
+ * - CandleMaker (trong Bootstrap): tạo nến từ Trade data và gọi repository này để lưu.
+ * - API layer / Chart service: query dữ liệu candle để trả về cho client (UI chart, bot…).
+ *
+ * => Đây là lớp DAO chuyên trách cho dữ liệu Candle (OHLCV).
+ *    Nó kết nối trực tiếp tới MongoDB, hỗ trợ cả việc ghi đồng bộ (bulkWrite) lẫn đọc hiệu quả với filter + phân trang,
+ *    phục vụ nhu cầu real-time chart và phân tích trong hệ thống giao dịch.
+ */
 @Component
 public class CandleRepository {
     private final MongoCollection<Candle> mongoCollection;

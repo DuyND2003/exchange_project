@@ -11,7 +11,30 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
-
+/**
+ * AccountBook
+ *
+ * Quản lý toàn bộ tài khoản (Account) của user trong Matching Engine.
+ * Hỗ trợ các thao tác liên quan đến số dư available/hold và phát sinh AccountMessage để đồng bộ real-time.
+ *
+ * Nhiệm vụ:
+ * - Lưu trữ accounts theo userId → currency.
+ * - Hỗ trợ các thao tác cơ bản:
+ *   + deposit(): nạp tiền, tăng available.
+ *   + hold(): giữ tiền khi user đặt lệnh (available → hold).
+ *   + unhold(): hoàn tiền khi lệnh bị huỷ (hold → available).
+ *   + exchange(): xử lý logic khớp lệnh giữa taker và maker (cập nhật base/quote account).
+ * - Mỗi thay đổi account đều sinh AccountMessage kèm sequence → gửi qua MessageSender.
+ *
+ * Bảo đảm:
+ * - validateAccount(): kiểm tra không để số dư available/hold âm.
+ * - createAccount(): tự tạo account rỗng (0 available, 0 hold) nếu chưa có.
+ *
+ * Thành phần sử dụng:
+ * - Matching Engine: gọi AccountBook khi xử lý command PLACE_ORDER, CANCEL_ORDER, khớp trade.
+ * - AccountPersistenceThread: lắng nghe AccountMessage và lưu AccountEntity xuống DB.
+ * - Feed/WebSocket: client nhận account update real-time từ AccountMessage.
+ */
 @Slf4j
 @RequiredArgsConstructor
 public class AccountBook {

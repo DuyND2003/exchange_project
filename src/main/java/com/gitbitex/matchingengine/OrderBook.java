@@ -16,6 +16,52 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * OrderBook
+ *
+ * Đại diện cho sổ lệnh của một cặp giao dịch (productId).
+ * Lưu trữ và quản lý tất cả orders, đồng thời xử lý logic khớp lệnh giữa BUY/SELL.
+ *
+ * Thành phần chính:
+ * - asks (Depth): lệnh bán, sắp theo giá tăng dần.
+ * - bids (Depth): lệnh mua, sắp theo giá giảm dần.
+ * - orderById: map lưu order theo id để truy xuất nhanh.
+ * - accountBook: quản lý số dư user (hold/unhold/exchange khi order khớp).
+ * - productBook: thông tin cặp giao dịch (base/quote).
+ * - messageSender: gửi OrderMessage / TradeMessage sau khi có thay đổi.
+ * - sequence counters: orderSequence, tradeSequence, orderBookSequence để đánh dấu thứ tự.
+ *
+ * Hành vi chính:
+ * - placeOrder(takerOrder):
+ *   + Kiểm tra product tồn tại, giữ (hold) tài sản.
+ *   + Nếu không đủ tiền → reject.
+ *   + Nếu hợp lệ → đánh dấu RECEIVED, gửi OrderMessage.
+ *   + Thử khớp lệnh với Depth đối ứng (BUY ↔ asks, SELL ↔ bids):
+ *       * Nếu giá cross (bid ≥ ask) → tạo Trade, cập nhật accountBook, giảm remainingSize.
+ *       * Nếu maker lệnh đầy (FILLED) → remove khỏi Depth, unhold funds.
+ *   + Sau matching:
+ *       * Nếu LIMIT và còn dư → add vào Depth, set OPEN.
+ *       * Nếu MARKET còn dư → CANCELLED, nếu hết → FILLED.
+ *   + Gửi OrderMessage cuối cùng cho taker.
+ *
+ * - cancelOrder(orderId):
+ *   + Xóa order khỏi Depth và orderById.
+ *   + Đổi status → CANCELLED, unhold số dư.
+ *   + Gửi OrderMessage.
+ *
+ * - trade(): logic tạo Trade giữa taker và maker:
+ *   + Tính tradeSize = min(takerRemaining, makerRemaining).
+ *   + Tính tradeFunds = tradeSize * price.
+ *   + Cập nhật remainingSize/Funds cho 2 order.
+ *   + Nếu maker hết size → FILLED.
+ *   + Trả về Trade object.
+ *
+ * Ý nghĩa:
+ * - OrderBook = nơi quyết định giá khớp, sinh ra trade, update account.
+ * - MatchingEngine quản lý nhiều OrderBook (mỗi cặp giao dịch một orderBook).
+ * - Mọi Order/Trade đều được broadcast qua messageSender để persistence + WebSocket.
+ */
+
 @Getter
 @Slf4j
 public class OrderBook {

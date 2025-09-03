@@ -22,6 +22,44 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * TickerThread
+ *
+ * Layer: Infrastructure Service (Market Data Aggregation & Persistence)
+ *
+ * Nhiệm vụ chính:
+ * - Lắng nghe TradeMessage từ Kafka (topic matchingEngineMessageTopic).
+ * - Sinh dữ liệu ticker cho từng product (cặp giao dịch).
+ * - Tính toán biến động giá trong 24h và 30 ngày: open, close, high, low, volume.
+ * - Lưu ticker cập nhật vào DB qua TickerManager để phục vụ API và WebSocket feed.
+ *
+ * Hành vi:
+ * - doSubscribe():
+ *      + Subscribe Kafka consumer vào topic chứa message từ Matching Engine.
+ *
+ * - doPoll():
+ *      + Poll record từ Kafka (timeout 5s).
+ *      + Với mỗi TradeMessage → gọi refreshTicker(trade).
+ *      + Commit offset sync sau khi xử lý batch.
+ *
+ * - refreshTicker(trade):
+ *      + Lấy ticker hiện tại theo productId từ cache (tickerByProductId) hoặc DB (TickerManager).
+ *      + Kiểm tra sequence để đảm bảo tradeId liên tục (tránh mất dữ liệu).
+ *      + Nếu bắt đầu kỳ mới (24h hoặc 30d) → reset open/high/low/volume.
+ *      + Nếu vẫn trong kỳ hiện tại → cập nhật close, high, volume.
+ *      + Luôn set lastSize, time, price, side, tradeId.
+ *      + Cache ticker vào map và lưu qua tickerManager.saveTicker().
+ *
+ * Thành phần sử dụng:
+ * - TickerManager: lưu và truy xuất dữ liệu ticker từ DB/Redis.
+ * - Feed/WebSocket: đọc ticker để broadcast real-time cho client (channel "ticker").
+ * - API Layer (TickerController): trả về dữ liệu ticker (24h stats, last price) cho trader UI/bot.
+ *
+ * => Đây là thread chuyên trách cho **Ticker**, tức thông tin giao dịch tổng hợp (last price, volume, biến động).
+ *    Nó biến dữ liệu raw từ Trade thành dữ liệu thị trường cấp cao hơn, phục vụ hiển thị real-time
+ *    và API thống kê của sàn.
+ */
+
 @Slf4j
 public class TickerThread extends KafkaConsumerThread<String, Message> implements ConsumerRebalanceListener {
     private final AppProperties appProperties;

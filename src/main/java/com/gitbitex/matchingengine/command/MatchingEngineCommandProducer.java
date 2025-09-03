@@ -11,10 +11,40 @@ import org.springframework.stereotype.Component;
 
 import java.util.Properties;
 /**
- * Producer gửi Command tới Matching Engine qua Kafka.
- * - Tạo KafkaProducer một lần khi bean khởi tạo (dùng lại cho mọi lần gửi).
- * - Cấu hình ưu tiên an toàn (idempotent + acks=all) và throughput (linger/batch/compression).
+ * MatchingEngineCommandProducer
+ *
+ * Layer: Infrastructure (Kafka Producer)
+ *
+ * Nhiệm vụ chính:
+ * - Đóng vai trò producer gửi Command từ API layer tới Matching Engine qua Kafka.
+ * - Đảm bảo cấu hình producer an toàn (idempotence, retries, compression, batching).
+ *
+ * Hành vi:
+ * - send(command, callback):
+ *      + Đóng gói Command thành ProducerRecord với topic = appProperties.getMatchingEngineCommandTopic().
+ *      + Gửi record qua kafkaProducer kèm callback (xử lý khi thành công/thất bại).
+ *
+ * - kafkaProducer():
+ *      + Khởi tạo KafkaProducer với cấu hình tối ưu cho hệ thống trading:
+ *          * bootstrap.servers: từ KafkaProperties.
+ *          * key.serializer: StringSerializer.
+ *          * value.serializer: CommandSerializer (custom).
+ *          * compression.type=zstd → giảm băng thông, tăng throughput.
+ *          * retries=max int → retry gần như vô hạn nếu lỗi tạm thời.
+ *          * linger.ms=100, batch.size=32KB → tối ưu batching.
+ *          * enable.idempotence=true → đảm bảo không bị gửi trùng message.
+ *          * max.in.flight.requests.per.connection=5 → kết hợp với idempotence để giữ thứ tự.
+ *          * acks=all → yêu cầu Kafka cluster xác nhận đầy đủ trước khi coi là thành công.
+ *
+ * Thành phần sử dụng:
+ * - API Layer (OrderController, AccountController, ProductController…): tạo Command và gửi qua producer này.
+ * - Matching Engine: consumer sẽ đọc Command từ topic để xử lý logic (place order, cancel order, deposit…).
+ *
+ * => Đây là entry point cho mọi command đi vào Matching Engine.
+ *    + Đảm bảo giao tiếp Kafka an toàn, chính xác, không mất/không trùng lệnh.
+ *    + Giúp decouple API service và Matching Engine (chỉ cần giao tiếp qua Kafka topic).
  */
+
 @Component
 public class MatchingEngineCommandProducer {
     private final AppProperties appProperties;

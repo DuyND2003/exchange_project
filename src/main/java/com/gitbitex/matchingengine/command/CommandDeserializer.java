@@ -5,6 +5,36 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.serialization.Deserializer;
 
 import java.nio.charset.Charset;
+/*
+ * CommandDeserializer
+ *
+ * Layer: Infrastructure (Kafka Serialization/Deserialization)
+ *
+ * Nhiệm vụ chính:
+ * - Giải mã (deserialize) message Kafka từ dạng byte[] → Command object cụ thể.
+ * - Dựa vào byte đầu tiên trong payload (commandType) để xác định subclass cần parse.
+ *
+ * Hành vi:
+ * - deserialize(topic, bytes):
+ *      + Đọc byte[0] → CommandType (enum).
+ *      + switch-case theo commandType:
+ *          * PUT_PRODUCT → parse thành PutProductCommand.
+ *          * DEPOSIT → parse thành DepositCommand.
+ *          * PLACE_ORDER → parse thành PlaceOrderCommand.
+ *          * CANCEL_ORDER → parse thành CancelOrderCommand.
+ *          * default → parse thành Command (generic).
+ *      + Sử dụng JSON.parseObject với offset 1 (bỏ qua byte đầu tiên đã chứa type).
+ *      + Nếu lỗi parse → throw RuntimeException với thông tin raw bytes.
+ *
+ * Thành phần sử dụng:
+ * - KafkaConsumer<Command>: dùng deserializer này để tự động chuyển byte[] message từ Kafka → Command object.
+ * - Matching Engine: xử lý command sau khi deserialize.
+ * - Các Command cụ thể: PutProductCommand, DepositCommand, PlaceOrderCommand, CancelOrderCommand...
+ *
+ * => Đây là một phần quan trọng trong pipeline Kafka:
+ *    + Đảm bảo command được decode đúng type trước khi gửi vào logic Matching Engine.
+ *    + Cho phép mở rộng dễ dàng khi bổ sung thêm command mới (chỉ cần thêm case trong switch).
+ */
 
 @Slf4j
 public class CommandDeserializer implements Deserializer<Command> {

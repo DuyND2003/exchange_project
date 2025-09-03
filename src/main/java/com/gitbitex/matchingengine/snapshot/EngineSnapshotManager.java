@@ -20,6 +20,40 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * EngineSnapshotManager
+ *
+ * Layer: Infrastructure (Engine State Snapshot & Recovery)
+ *
+ * Nhiệm vụ chính:
+ * - Quản lý snapshot trạng thái toàn bộ Matching Engine (state, accounts, orders, products).
+ * - Cho phép khôi phục (restore) dữ liệu khi consumer rebalance hoặc hệ thống restart.
+ * - Lưu snapshot xuống MongoDB theo cơ chế transaction (đảm bảo tính nhất quán).
+ *
+ * Hành vi:
+ * - runInSession(consumer):
+ *      + Tạo một MongoDB session (snapshot transaction) và chạy consumer với session đó.
+ * - getProducts(session): Truy xuất danh sách products từ snapshot.
+ * - getAccounts(session): Truy xuất danh sách accounts từ snapshot.
+ * - getOrders(session, productId): Truy xuất danh sách orders của 1 product, sort theo sequence.
+ * - getEngineState(session): Lấy EngineState từ snapshot_engine (id="default").
+ *
+ * - save(engineState, accounts, orders, products):
+ *      + Ghi đồng thời engineState, accounts, orders, products vào snapshot collections.
+ *      + Sử dụng transaction → commit nếu thành công, rollback nếu lỗi.
+ *      + Orders:
+ *          * Nếu status=OPEN → upsert.
+ *          * Nếu status≠OPEN → delete.
+ *
+ * Thành phần sử dụng:
+ * - OrderBookSnapshotThread: khi consumer rebalance, gọi stateStore để khôi phục offset + order book.
+ * - Persistence Layer: lưu định kỳ snapshot để hỗ trợ khởi động lại an toàn.
+ *
+ * => Đây là “bộ nhớ dài hạn” của Matching Engine,
+ *    đảm bảo khi service restart hoặc consumer mất partition, hệ thống vẫn có thể
+ *    khôi phục trạng thái OrderBook/Account/Product chính xác, không mất dữ liệu.
+ */
+
 @Slf4j
 @Component
 public class EngineSnapshotManager {

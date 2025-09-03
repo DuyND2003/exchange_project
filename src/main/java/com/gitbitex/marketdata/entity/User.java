@@ -14,8 +14,8 @@ public class User {
     private Date updatedAt;
     private String email;
     private String passwordHash;
-    private String passwordSalt;
-    private String twoStepVerificationType;
-    private BigDecimal gotpSecret;
+    private String passwordSalt; // Salt kèm hash để tăng bảo mật
+    private String twoStepVerificationType; // Loại xác thực 2FA (email, TOTP, SMS...)
+    private BigDecimal gotpSecret; // Secret để tạo mã OTP (có thể là TOTP secret key)
     private String nickName;
 }

@@ -24,5 +24,16 @@ package com.gitbitex.stripexecutor;
  * @author Dr Heinz M. Kabutz
  * @see StripedExecutorService
  */
+/**
+ * Là một Runnable có stripe.
+ *
+ * - Kế thừa từ Runnable và StripedObject.
+ * - Dùng khi muốn nộp task vào StripedExecutorService,
+ *   trong đó task vừa có logic run(), vừa chỉ rõ stripe key.
+ *
+ * Ví dụ: một task updateBalance cho userId=123
+ * → getStripe() = "123"
+ * → hệ thống sẽ xếp nó cùng hàng với các task khác của userId=123.
+ */
 public interface StripedRunnable extends Runnable, StripedObject {
 }

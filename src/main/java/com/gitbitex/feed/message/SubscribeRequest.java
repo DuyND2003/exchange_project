@@ -5,6 +5,7 @@ import lombok.Setter;
 
 import java.util.List;
 
+// client gửi để đăng ký hoặc hủy đăng ký kênh dữ liệu.
 @Getter
 @Setter
 public class SubscribeRequest extends Request {

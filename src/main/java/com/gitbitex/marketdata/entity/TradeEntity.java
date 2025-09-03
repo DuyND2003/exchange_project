@@ -15,8 +15,8 @@ public class TradeEntity {
     private Date updatedAt;
     private long sequence;
     private String productId;
-    private String takerOrderId;
-    private String makerOrderId;
+    private String takerOrderId; // Lệnh của taker (người khớp ngay)
+    private String makerOrderId;  // Lệnh của maker (người đặt chờ sẵn trên order book)
     private BigDecimal price;
     private BigDecimal size;
     private OrderSide side;
