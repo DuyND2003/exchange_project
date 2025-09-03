@@ -14,30 +14,33 @@ import org.springframework.context.annotation.Configuration;
 import static org.bson.codecs.configuration.CodecRegistries.fromProviders;
 import static org.bson.codecs.configuration.CodecRegistries.fromRegistries;
 
-// MongoDbConfig — cấu hình MongoDB client & database cho ứng dụng Spring Boot
+/**
+ * MongoDbConfig
+ *
+ * - Cấu hình MongoDB cho ứng dụng Spring Boot.
+ * - Tạo bean `MongoClient` (kết nối tới MongoDB từ URI trong cấu hình).
+ * - Tạo bean `MongoDatabase` (database "gitbitex") với `PojoCodecRegistry`
+ *   để hỗ trợ mapping POJO ↔ BSON tự động.
+ */
 @Configuration
 @RequiredArgsConstructor
-@EnableConfigurationProperties(MongoProperties.class) // cho phép binding giá trị từ application.yml/properties vào MongoProperties
+@EnableConfigurationProperties(MongoProperties.class)
 public class MongoDbConfig {
 
-    // Bean MongoClient (kết nối MongoDB) — sử dụng URI từ MongoProperties
-    @Bean(destroyMethod = "close") // close() sẽ được gọi khi Spring shutdown
+    @Bean(destroyMethod = "close")
     public MongoClient mongoClient(MongoProperties mongoProperties) {
-        return MongoClients.create(mongoProperties.getUri()); // tạo MongoClient từ URI cấu hình
+        return MongoClients.create(mongoProperties.getUri());
     }
 
-    // Bean MongoDatabase — trả về instance database "gitbitex" với CodecRegistry hỗ trợ mapping POJO
     @Bean
     public MongoDatabase database(MongoClient mongoClient) {
-        // CodecRegistry: cho phép tự động convert giữa Java POJO <-> BSON
         CodecRegistry pojoCodecRegistry = fromRegistries(
                 MongoClientSettings.getDefaultCodecRegistry(),
                 fromProviders(PojoCodecProvider.builder().automatic(true).build())
         );
-
-        // Truy cập DB "gitbitex" kèm codec registry để làm việc với entity
         return mongoClient.getDatabase("gitbitex").withCodecRegistry(pojoCodecRegistry);
     }
 }
+
 
 

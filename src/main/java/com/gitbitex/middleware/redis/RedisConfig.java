@@ -10,6 +10,17 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * RedisConfig
+ *
+ * - Cấu hình RedissonClient để làm việc với Redis trong ứng dụng Spring Boot.
+ * - Tạo bean `RedissonClient` dùng chế độ single-server.
+ * - Thiết lập:
+ *   + Address từ cấu hình (`RedisProperties`).
+ *   + Connection pool size = 200.
+ *   + Password (nếu có).
+ * - Bean sẽ tự động gọi `shutdown()` khi Spring shutdown.
+ */
 @Configuration
 @RequiredArgsConstructor
 @EnableConfigurationProperties(RedisProperties.class)
@@ -21,12 +32,9 @@ public class RedisConfig {
         Config config = new Config();
         SingleServerConfig singleServerConfig = config.useSingleServer();
 
-        // Lấy address từ config
         singleServerConfig.setAddress(redisProperties.getAddress());
-        // set số lượng connection trong pool
         singleServerConfig.setConnectionPoolSize(200);
 
-        // nếu có password thì set vào
         if (redisProperties.getPassword() != null && !"".equals(redisProperties.getPassword().trim())) {
             singleServerConfig.setPassword(redisProperties.getPassword());
         }
@@ -34,6 +42,7 @@ public class RedisConfig {
         return Redisson.create(config);
     }
 }
+
 
 
 

@@ -24,96 +24,78 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 
-/*
-SessionManager là trung tâm quản lý kết nối WebSocket giữa server và các client.
-Quản lý session của từng client (ai đang online).
-Quản lý subscription channel (mỗi client đăng ký theo dõi kênh nào: order, funds, ticker, level2…).
-Gửi dữ liệu broadcast (một sự kiện từ backend → đẩy đến tất cả client đã sub kênh đó).
-Gửi dữ liệu đồng bộ/snapshot ban đầu khi client mới sub.
-Gửi dữ liệu incremental update khi có thay đổi.
-Tóm gọn: Nó giống như hub quản lý đăng ký & phân phối message realtime cho client qua WebSocket.
+/**
+ * SessionManager
+ *
+ * Layer: WebSocket Feed
+ *
+ * Nhiệm vụ chính:
+ * - Quản lý tất cả WebSocket sessions đang kết nối.
+ * - Theo dõi các subscription của mỗi session (ai sub kênh nào).
+ * - Broadcast dữ liệu realtime từ backend đến đúng client.
+ * - Gửi snapshot ban đầu (L2 order book, ticker) khi subscribe.
+ * - Gửi incremental update (diff) khi có thay đổi.
+ * - Đảm bảo thứ tự message cho cùng một session bằng StripedExecutorService.
+ *
+ * Các loại kênh hỗ trợ:
+ * - level2: sổ lệnh (order book).
+ * - ticker: giá, volume 24h.
+ * - match: giao dịch khớp.
+ * - order: order cá nhân của user.
+ * - funds: số dư tài khoản user.
+ *
+ * Luồng hoạt động:
+ * 1. Client gửi subscribe → SessionManager thêm session vào channel, gửi snapshot ban đầu.
+ * 2. Backend phát sự kiện (order/trade/account...) → FeedMessageListener gọi broadcast().
+ * 3. SessionManager chọn đúng sessions đã sub channel, gửi message qua WebSocket.
+ * 4. Khi client unsubscribe hoặc disconnect → xóa session khỏi channel map.
  */
 @Component
 @Slf4j
 @RequiredArgsConstructor
 public class SessionManager {
-    // Map: channel -> tập hợp các sessionId đang subscribe kênh đó
-    private final ConcurrentHashMap<String, ConcurrentSkipListSet<String>> sessionIdsByChannel
-            = new ConcurrentHashMap<>();
-
-    // Map: sessionId -> tập hợp các channel mà session đó đang subscribe
-    private final ConcurrentHashMap<String, ConcurrentSkipListSet<String>> channelsBySessionId
-            = new ConcurrentHashMap<>();
-
-    // Map: sessionId -> chính WebSocketSession (dùng để gửi message về client)
+    private final ConcurrentHashMap<String, ConcurrentSkipListSet<String>> sessionIdsByChannel = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, ConcurrentSkipListSet<String>> channelsBySessionId = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, WebSocketSession> sessionById = new ConcurrentHashMap<>();
 
-    // Quản lý snapshot OrderBook (Level 2, Level 3...)
     private final OrderBookSnapshotManager orderBookSnapshotManager;
-
-    // Quản lý dữ liệu ticker (giá, volume, thay đổi 24h...)
     private final TickerManager tickerManager;
 
-    // Executor đặc biệt: đảm bảo message gửi cho cùng một session
-    // luôn theo thứ tự (striped theo sessionId)
     private final StripedExecutorService messageSenderExecutor =
             new StripedExecutorService(Runtime.getRuntime().availableProcessors());
 
-    /*
-    Hàm này quyết định client WebSocket sẽ nghe những kênh nào.
-    Có 5 loại kênh chính:
-    level2 → sổ lệnh (order book depth).
-    ticker → giá 24h, 30d, volume.
-    match → luồng giao dịch khớp (trade).
-    order → theo dõi order cá nhân của user.
-    funds → số dư tài khoản user.
-    Khi subscribe: thêm session vào map kênh + gửi snapshot ban đầu.
-    Khi unsubscribe: xóa session khỏi kênh + cleanup cache.
-     */
     @SneakyThrows
     public void subOrUnSub(WebSocketSession session,
-                           List<String> productIds,   // danh sách sản phẩm (BTC-USD, ETH-USD...)
-                           List<String> currencies,   // danh sách loại tiền (BTC, USD...)
-                           List<String> channels,     // danh sách kênh muốn sub/unsub
-                           boolean isSub) {           // true = subscribe, false = unsubscribe
-        for (String channel : channels) {  // duyệt từng kênh client yêu cầu
+                           List<String> productIds,
+                           List<String> currencies,
+                           List<String> channels,
+                           boolean isSub) {
+        for (String channel : channels) {
             switch (channel) {
-                // ----- 1. Kênh depth order book (level2) -----
-                case "level2":
+                case "level2" -> {
                     for (String productId : productIds) {
                         String productChannel = productId + "." + channel;
-
                         if (isSub) {
-                            // đăng ký kênh "BTC-USD.level2"
                             subscribeChannel(session, productChannel);
-                            // gửi snapshot order book ban đầu cho client
                             sendL2OrderBookSnapshot(session, productId);
                         } else {
-                            // khi hủy đăng ký thì xóa snapshot cũ đi
-                            String key = "LAST_L2_ORDER_BOOK:" + productId;
-                            session.getAttributes().remove(key);
+                            session.getAttributes().remove("LAST_L2_ORDER_BOOK:" + productId);
                             unsubscribeChannel(session, productChannel);
                         }
                     }
-                    break;
-
-                // ----- 2. Kênh ticker (giá 24h) -----
-                case "ticker":
+                }
+                case "ticker" -> {
                     for (String productId : productIds) {
                         String productChannel = productId + "." + channel;
-
                         if (isSub) {
                             subscribeChannel(session, productChannel);
-                            // gửi ticker hiện tại ngay khi sub
                             sendTicker(session, productId);
                         } else {
                             unsubscribeChannel(session, productChannel);
                         }
                     }
-                    break;
-
-                // ----- 3. Kênh match (giao dịch khớp lệnh) -----
-                case "match":
+                }
+                case "match" -> {
                     for (String productId : productIds) {
                         String productChannel = productId + "." + channel;
                         if (isSub) {
@@ -122,15 +104,10 @@ public class SessionManager {
                             unsubscribeChannel(session, productChannel);
                         }
                     }
-                    break;
-
-                // ----- 4. Kênh order cá nhân (theo user) -----
-                case "order": {
+                }
+                case "order" -> {
                     String userId = getUserId(session);
-                    if (userId == null) {
-                        return; // nếu chưa đăng nhập thì bỏ qua
-                    }
-
+                    if (userId == null) return;
                     for (String productId : productIds) {
                         String orderChannel = userId + "." + productId + "." + channel;
                         if (isSub) {
@@ -139,16 +116,10 @@ public class SessionManager {
                             unsubscribeChannel(session, orderChannel);
                         }
                     }
-                    break;
                 }
-
-                // ----- 5. Kênh funds (số dư tài khoản) -----
-                case "funds": {
+                case "funds" -> {
                     String userId = getUserId(session);
-                    if (userId == null) {
-                        return;
-                    }
-
+                    if (userId == null) return;
                     if (currencies != null) {
                         for (String currency : currencies) {
                             String accountChannel = userId + "." + currency + "." + channel;
@@ -159,113 +130,64 @@ public class SessionManager {
                             }
                         }
                     }
-                    break;
                 }
-
-                // ----- 6. Default: không xử lý -----
-                default:
+                default -> {
+                }
             }
         }
     }
-    /*
-    Hàm broadcast() chính là trung tâm phân phối dữ liệu real-time:
-    Nhận message từ backend (Kafka/Redis).
-    Xác định những client nào quan tâm (đang subscribe channel).
-    Gửi message đúng loại (order book đặc biệt, các feed khác gửi JSON).
-    Dùng StripedExecutor để giữ thứ tự gửi ổn định cho từng session.
-     */
+
     public void broadcast(String channel, Object message) {
-        // Lấy danh sách các sessionId đang subscribe channel này
         Set<String> sessionIds = sessionIdsByChannel.get(channel);
-        if (sessionIds == null || sessionIds.isEmpty()) {
-            return; // không có client nào -> thoát luôn
-        }
+        if (sessionIds == null || sessionIds.isEmpty()) return;
 
-        // Gửi message tới từng client
-        sessionIds.forEach(sessionId -> {
-            // Dùng StripedExecutor để đảm bảo message của cùng một sessionId
-            // được xử lý theo thứ tự, không bị race-condition
-            messageSenderExecutor.execute(sessionId, () -> {
-                try {
-                    // Lấy WebSocketSession thực tế của client
-                    WebSocketSession session = sessionById.get(sessionId);
-                    if (session == null) {
-                        return; // session có thể đã đóng
-                    }
-
-                    // Nếu message là order book -> xử lý đặc biệt
-                    if (message instanceof L2OrderBook) {
-                        doSendL2OrderBook(session, (L2OrderBook) message);
-                    } else {
-                        // Các loại message khác -> gửi JSON trực tiếp
-                        doSendJson(session, message);
-                    }
-                } catch (Exception e) {
-                    logger.error("send error: {}", e.getMessage());
+        sessionIds.forEach(sessionId -> messageSenderExecutor.execute(sessionId, () -> {
+            try {
+                WebSocketSession session = sessionById.get(sessionId);
+                if (session == null) return;
+                if (message instanceof L2OrderBook) {
+                    doSendL2OrderBook(session, (L2OrderBook) message);
+                } else {
+                    doSendJson(session, message);
                 }
-            });
-        });
+            } catch (Exception e) {
+                logger.error("send error: {}", e.getMessage());
+            }
+        }));
     }
 
-    /*
-    Hàm này chịu trách nhiệm gửi toàn bộ ảnh chụp ban đầu của sổ lệnh (L2) cho client ngay khi subscribe,
-    đảm bảo dữ liệu gốc + các update sau đó luôn chính xác và theo thứ tự.
-     */
     private void sendL2OrderBookSnapshot(WebSocketSession session, String productId) {
-        // Dùng StripedExecutor để đảm bảo mọi message gửi tới cùng một session
-        // sẽ được xếp hàng và xử lý theo thứ tự.
         messageSenderExecutor.execute(session.getId(), () -> {
             try {
-                // Lấy snapshot L2 Order Book hiện tại của cặp product (ví dụ BTC-USD)
                 L2OrderBook l2OrderBook = orderBookSnapshotManager.getL2BatchOrderBook(productId);
-
-                // Nếu có dữ liệu snapshot thì gửi cho client
                 if (l2OrderBook != null) {
                     doSendL2OrderBook(session, l2OrderBook);
                 }
             } catch (Exception e) {
-                // Log lại nếu có lỗi
                 logger.error("send level2 snapshot error: {}", e.getMessage(), e);
             }
         });
     }
 
-
-    /**
-     * Gửi dữ liệu L2 OrderBook (sổ lệnh cấp 2) cho client qua WebSocket.
-     * Cơ chế: lần đầu gửi toàn bộ snapshot, các lần sau chỉ gửi delta update (diff).
-     */
     private void doSendL2OrderBook(WebSocketSession session, L2OrderBook l2OrderBook) throws IOException {
-        // Key lưu trữ snapshot cuối cùng của product này trong session
         String key = "LAST_L2_ORDER_BOOK:" + l2OrderBook.getProductId();
-
-        // Nếu client chưa có snapshot trước đó -> gửi full snapshot
         if (!session.getAttributes().containsKey(key)) {
-            doSendJson(session, new L2SnapshotFeedMessage(l2OrderBook)); // gửi toàn bộ sổ lệnh
-            session.getAttributes().put(key, l2OrderBook);              // lưu snapshot để so sánh lần sau
+            doSendJson(session, new L2SnapshotFeedMessage(l2OrderBook));
+            session.getAttributes().put(key, l2OrderBook);
             return;
         }
 
-        // Lấy snapshot trước đó để so sánh
         L2OrderBook lastL2OrderBook = (L2OrderBook) session.getAttributes().get(key);
-
-        // Nếu dữ liệu mới không mới hơn snapshot cũ (sequence nhỏ hơn hoặc bằng) -> bỏ qua
         if (lastL2OrderBook.getSequence() >= l2OrderBook.getSequence()) {
             logger.warn("discard l2 order book, too old: last={} new={}",
                     lastL2OrderBook.getSequence(), l2OrderBook.getSequence());
             return;
         }
 
-        // Tính toán sự khác biệt (diff) giữa snapshot cũ và mới
         List<L2OrderBookChange> changes = lastL2OrderBook.diff(l2OrderBook);
-
-        // Nếu có thay đổi thì gửi delta update cho client
         if (changes != null && !changes.isEmpty()) {
-            L2UpdateFeedMessage l2UpdateFeedMessage = new L2UpdateFeedMessage(l2OrderBook.getProductId(), changes);
-            doSendJson(session, l2UpdateFeedMessage); // gửi chỉ phần thay đổi
+            doSendJson(session, new L2UpdateFeedMessage(l2OrderBook.getProductId(), changes));
         }
-
-        // Cập nhật snapshot mới nhất vào session để làm mốc cho lần tiếp theo
         session.getAttributes().put(key, l2OrderBook);
     }
 
@@ -303,11 +225,8 @@ public class SessionManager {
     }
 
     private void subscribeChannel(WebSocketSession session, String channel) {
-        sessionIdsByChannel
-                .computeIfAbsent(channel, k -> new ConcurrentSkipListSet<>())
-                .add(session.getId());
-        channelsBySessionId.computeIfAbsent(session.getId(), k -> new ConcurrentSkipListSet<>())
-                .add(channel);
+        sessionIdsByChannel.computeIfAbsent(channel, k -> new ConcurrentSkipListSet<>()).add(session.getId());
+        channelsBySessionId.computeIfAbsent(session.getId(), k -> new ConcurrentSkipListSet<>()).add(channel);
         sessionById.put(session.getId(), session);
     }
 
@@ -338,5 +257,5 @@ public class SessionManager {
         Object val = session.getAttributes().get("CURRENT_USER_ID");
         return val != null ? val.toString() : null;
     }
-
 }
+
