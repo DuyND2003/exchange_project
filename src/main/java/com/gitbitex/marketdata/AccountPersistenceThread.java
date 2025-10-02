@@ -24,15 +24,11 @@ import java.util.Map;
 
 /**
  * AccountPersistenceThread
- *
- * Layer: Infrastructure Service (Persistence & Messaging Integration)
- *
  * Nhiệm vụ chính:
  * - Lắng nghe message từ Kafka (topic matchingEngineMessageTopic).
  * - Trích xuất AccountMessage từ Kafka, chuyển đổi thành AccountEntity, sau đó:
  *      + Lưu dữ liệu account xuống DB qua AccountManager.
  *      + Publish sự kiện accountMessage vào Redis topic "account" để phát real-time.
- * - Đảm bảo cơ chế đồng bộ trạng thái tài khoản (số dư available/hold) giữa Matching Engine, DB và WebSocket feed.
  *
  * Hành vi:
  * - doSubscribe(): Subscribe Kafka consumer vào topic cấu hình trong AppProperties.
@@ -48,15 +44,9 @@ import java.util.Map;
  *
  * - accountEntity(message): Chuyển đổi từ AccountMessage (domain event) thành AccountEntity (DB model).
  *
- * Thành phần sử dụng:
- * - AccountManager: xử lý logic lưu nhiều AccountEntity xuống MongoDB.
- * - AppProperties: cung cấp tên Kafka topic cho consumer subscribe.
- * - RedissonClient (accountTopic): publish lại message sang Redis để FeedMessageListener/WebSocket layer broadcast.
- *
  * => Đây là cầu nối quan trọng giữa Matching Engine và hệ thống persistence:
  *    + Kafka → DB: đảm bảo dữ liệu account bền vững.
  *    + Kafka → Redis → WebSocket: đảm bảo số dư được cập nhật real-time cho client.
- *    Giúp duy trì tính nhất quán và real-time sync giữa core engine, storage, và client view.
  */
 
 @Slf4j

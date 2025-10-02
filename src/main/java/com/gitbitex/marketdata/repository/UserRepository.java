@@ -15,8 +15,6 @@ import org.springframework.stereotype.Component;
  *
  * Nhiệm vụ chính:
  * - Quản lý dữ liệu User trong MongoDB.
- * - Cung cấp các phương thức tìm kiếm và lưu trữ user.
- * - Tạo index unique trên email để đảm bảo mỗi email chỉ tồn tại một lần trong hệ thống.
  *
  * Hành vi:
  * - findByEmail(email):

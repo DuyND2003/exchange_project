@@ -7,9 +7,7 @@ import org.apache.kafka.common.serialization.Deserializer;
 import java.nio.charset.Charset;
 /*
  * CommandDeserializer
- *
- * Layer: Infrastructure (Kafka Serialization/Deserialization)
- *
+ * *
  * Nhiệm vụ chính:
  * - Giải mã (deserialize) message Kafka từ dạng byte[] → Command object cụ thể.
  * - Dựa vào byte đầu tiên trong payload (commandType) để xác định subclass cần parse.
@@ -30,10 +28,6 @@ import java.nio.charset.Charset;
  * - KafkaConsumer<Command>: dùng deserializer này để tự động chuyển byte[] message từ Kafka → Command object.
  * - Matching Engine: xử lý command sau khi deserialize.
  * - Các Command cụ thể: PutProductCommand, DepositCommand, PlaceOrderCommand, CancelOrderCommand...
- *
- * => Đây là một phần quan trọng trong pipeline Kafka:
- *    + Đảm bảo command được decode đúng type trước khi gửi vào logic Matching Engine.
- *    + Cho phép mở rộng dễ dàng khi bổ sung thêm command mới (chỉ cần thêm case trong switch).
  */
 
 @Slf4j

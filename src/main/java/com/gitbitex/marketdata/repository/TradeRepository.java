@@ -19,7 +19,6 @@ import java.util.List;
  * Nhiệm vụ chính:
  * - Quản lý dữ liệu TradeEntity trong MongoDB.
  * - Lưu trữ và truy vấn lịch sử giao dịch (trade) đã khớp của từng sản phẩm (productId).
- * - Tạo index theo (productId, sequence) để tối ưu tốc độ query lịch sử theo sản phẩm.
  *
  * Hành vi:
  * - findByProductId(productId, limit):

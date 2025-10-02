@@ -3,20 +3,9 @@ package com.gitbitex.feed.message;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * {
- * "type": "done",
- * "time": "2014-11-07T08:19:27.028459Z",
- * "product_id": "BTC-USD",
- * "sequence": 10,
- * "price": "200.2",
- * "order_id": "d50ec984-77a8-460a-b958-66f114b0de9b",
- * "reason": "filled", // or "canceled"
- * "side": "sell",
- * "remaining_size": "0"
- * }
- */
-// Thong bao trang thai lenh
+// Lệnh kết thúc vòng đời: hoặc FILLED (khớp hết) hoặc CANCELLED
+//Khi remainingSize về 0 (filled) hoặc khi lệnh bị hủy/expire.
+// Nguồn: Matching Engine.
 @Getter
 @Setter
 public class OrderDoneFeedMessage {

@@ -7,6 +7,8 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.Date;
 
+//Ý nghĩa: giao dịch (match) toàn cục, mỗi lần lấp khối lượng giữa taker–maker.
+//Khi tạo/cập nhật: ngay khi engine khớp.
 @Getter
 @Setter
 public class TradeEntity {

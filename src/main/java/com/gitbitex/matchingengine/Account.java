@@ -5,12 +5,10 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/**
- * Account
- * Entity biểu diễn tài khoản của user theo từng loại currency.
- * Gồm số dư khả dụng (available) và số dư bị giữ (hold).
- * Dùng trong EngineSnapshotManager và AccountPersistenceThread.
- */
+// Account: lưu trạng thái tài khoản user
+// - available: số dư có thể dùng
+// - hold: số dư bị giữ để đặt lệnh
+// -> Mục đích: đảm bảo tính chính xác số dư, phục hồi số dư khi hệ thống restart
 @Getter
 @Setter
 public class Account implements Cloneable {

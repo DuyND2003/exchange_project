@@ -7,21 +7,9 @@ import lombok.Setter;
 import java.util.Date;
 import java.util.List;
 
-/**
- * {
- * "type": "l2update",
- * "product_id": "BTC-USD",
- * "time": "2019-08-14T20:42:27.265Z",
- * "changes": [
- * [
- * "buy",
- * "10101.80000000",
- * "0.162567"
- * ]
- * ]
- * }
- */
-// //bắn update của order book (Level 2).
+// Ý nghĩa: Gia số cập nhật L2 (thêm/sửa/xóa một mức giá).
+// Khi phát: Mỗi khi có thay đổi sổ lệnh do đặt/hủy/khớp.
+// Nguồn: Matching Engine → FeedMessageListener.
 @Getter
 @Setter
 public class L2UpdateFeedMessage {

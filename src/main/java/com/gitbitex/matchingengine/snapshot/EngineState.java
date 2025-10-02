@@ -5,12 +5,10 @@ import lombok.Setter;
 
 import java.util.HashMap;
 import java.util.Map;
-/**
- * EngineState
- * Trạng thái snapshot của Matching Engine.
- * Ghi lại offset, sequence và mapping trade/order/orderBook cho từng product.
- * Dùng bởi EngineSnapshotManager để khôi phục state sau khi restart/rebalance.
- */
+// EngineState: lưu checkpoint xử lý của Matching Engine
+// - commandOffset, messageOffset, messageSequence: biết engine đã xử lý đến đâu trong Kafka
+// - tradeSequences, orderSequences, orderBookSequences: theo dõi sequence từng loại dữ liệu
+// -> Mục đích: khôi phục trạng thái khi restart, tránh xử lý trùng lặp hoặc mất dữ liệu
 
 @Getter
 @Setter

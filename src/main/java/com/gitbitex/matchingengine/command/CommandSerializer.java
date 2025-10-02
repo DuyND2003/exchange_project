@@ -6,8 +6,6 @@ import org.apache.kafka.common.serialization.Serializer;
 /**
  * CommandSerializer
  *
- * Layer: Infrastructure (Kafka Serialization/Deserialization)
- *
  * Nhiệm vụ chính:
  * - Chuyển đổi Command object → byte[] để publish vào Kafka.
  * - Đóng gói dữ liệu theo định dạng:

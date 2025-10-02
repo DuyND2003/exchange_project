@@ -25,8 +25,6 @@ import java.util.Map;
 /**
  * TradePersistenceThread
  *
- * Layer: Infrastructure Service (Persistence & Messaging Integration)
- *
  * Nhiệm vụ chính:
  * - Lắng nghe TradeMessage từ Kafka (topic matchingEngineMessageTopic).
  * - Chuyển đổi TradeMessage → TradeEntity để lưu DB.

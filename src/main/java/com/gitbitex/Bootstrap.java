@@ -7,7 +7,6 @@ import com.gitbitex.marketdata.manager.TickerManager;
 import com.gitbitex.marketdata.manager.TradeManager;
 import com.gitbitex.marketdata.orderbook.OrderBookSnapshotManager;
 import com.gitbitex.marketdata.repository.CandleRepository;
-import com.gitbitex.matchingengine.MatchingEngineLoader;
 import com.gitbitex.matchingengine.MatchingEngineThread;
 import com.gitbitex.matchingengine.MessageSender;
 import com.gitbitex.matchingengine.command.Command;
@@ -67,7 +66,7 @@ public class Bootstrap {
     private final AppProperties appProperties;
     private final KafkaProperties kafkaProperties;
     private final EngineSnapshotManager engineSnapshotManager;
-    private final MatchingEngineLoader matchingEngineLoader;
+    private final MatchingEngineThread.MatchingEngineLoader matchingEngineLoader;
     private final MessageSender messageSender;
     private final OrderBookSnapshotManager orderBookSnapshotManager;
     private final RedissonClient redissonClient;

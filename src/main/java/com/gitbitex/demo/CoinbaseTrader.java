@@ -77,21 +77,21 @@ public class CoinbaseTrader {
         MyClient client = new MyClient(new URI("wss://ws-feed.exchange.coinbase.com"), user);
 
         // Task định kỳ chạy mỗi giây:
-// - Gọi test(user) để sinh lệnh giả (BUY/SELL ngẫu nhiên).
-// - (Do có lệnh "if (true) return", phần kiểm tra WS bên dưới hiện bị vô hiệu hóa.)
-// - Nếu bỏ "return" này thì:
-//   + Kiểm tra trạng thái WebSocket client:
-//       * Nếu chưa kết nối -> connectBlocking()
-//       * Nếu đang đóng/đang đóng dở -> reconnectBlocking()
-//   + Nếu đã kết nối -> gửi ping() để giữ kết nối sống.
-// - Tóm lại: đoạn này vừa dùng để giả lập order, vừa dùng để đảm bảo WS luôn duy trì kết nối.
+    // - Gọi test(user) để sinh lệnh giả (BUY/SELL ngẫu nhiên).
+    // - (Do có lệnh "if (true) return", phần kiểm tra WS bên dưới hiện bị vô hiệu hóa.)
+            // - Nếu bỏ "return" này thì:
+    //   + Kiểm tra trạng thái WebSocket client:
+    //       * Nếu chưa kết nối -> connectBlocking()
+    //       * Nếu đang đóng/đang đóng dở -> reconnectBlocking()
+    //   + Nếu đã kết nối -> gửi ping() để giữ kết nối sống.
+    // - Tóm lại: đoạn này vừa dùng để giả lập order, vừa dùng để đảm bảo WS luôn duy trì kết nối.
         scheduledExecutor.scheduleAtFixedRate(() -> {
             try {
-                test(user); // sinh order ngẫu nhiên
+//                    test(user); // sinh order ngẫu nhiên
 
-                if (true) {
-                    return; // hardcoded: khiến code bên dưới không chạy
-                }
+//                        if (true) {
+//                            return; // hardcoded: khiến code bên dưới không chạy
+//                        }
 
                 // kiểm tra tình trạng kết nối WebSocket
                 if (!client.isOpen()) {
@@ -113,7 +113,7 @@ public class CoinbaseTrader {
             } catch (Exception e) {
                 logger.error("send ping error: {}", e.getMessage(), e);
             }
-        }, 0, 1, TimeUnit.SECONDS);
+        }, 0, 200, TimeUnit.MILLISECONDS);
     }
 
     // Dọn dẹp resource khi bean bị destroy: đóng thread pool executor
@@ -167,6 +167,9 @@ public class CoinbaseTrader {
         }
 
         // Khi mở kết nối: subscribe kênh "full" cho BTC-USD (định dạng symbol theo Coinbase)
+       // Gửi payload subscribe đến Coinbase:
+        //product_ids: ["BTC-USD"] (lưu ý: ký hiệu của Coinbase là BTC-USD, khác với nội bộ là BTC-USDT).
+        //channels: ["full"]: nhận full event: received, open, match, done,
         @Override
         public void onOpen(ServerHandshake serverHandshake) {
             logger.info("open");
@@ -179,8 +182,7 @@ public class CoinbaseTrader {
             if (!rateLimiter.tryAcquire()) return;
 
             executor.execute(() -> {
-                try {
-                    ChannelMessage message = JSON.parseObject(s, ChannelMessage.class);
+                try {ChannelMessage message = JSON.parseObject(s, ChannelMessage.class);
 
                     // Chuyển productId sàn ngoài về productId nội bộ (ví dụ thêm hậu tố 'T' -> "BTC-USDT")
                     // NOTE: "message.getProduct_id() + 'T'" là quy ước tạm; chỉnh lại nếu mapping symbol thay đổi

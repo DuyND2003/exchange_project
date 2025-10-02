@@ -19,7 +19,9 @@ import java.util.Date;
  * - Có thể khởi tạo từ PlaceOrderCommand.
  * - Hỗ trợ clone() để copy order khi cần xử lý song song.
  */
-
+// Order: lưu thông tin order hiện tại
+// - gồm size, funds, price, status, remainingSize...
+// -> Mục đích: khôi phục lại order book sau restart, đảm bảo thị trường liên tục
 @Getter
 @Setter
 public class Order implements Cloneable {

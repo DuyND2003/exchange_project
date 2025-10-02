@@ -5,7 +5,8 @@ import lombok.Setter;
 
 import java.util.List;
 
-// client gửi để đăng ký hoặc hủy đăng ký kênh dữ liệu.
+//Ý nghĩa: Hủy đăng ký kênh trước đó.
+//Khi phát: Do client gửi khi rời trang/đổi symbol.
 @Getter
 @Setter
 public class UnsubscribeRequest extends Request {

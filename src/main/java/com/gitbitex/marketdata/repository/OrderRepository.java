@@ -20,10 +20,9 @@ import java.util.List;
  * Layer: Repository (Data Access Layer)
  *
  * Nhiệm vụ chính:
- * - Quản lý dữ liệu lệnh (OrderEntity) trong MongoDB.
+ * - Chức năng: truy vấn/ghi lệnh người dùng.
  * - Hỗ trợ tìm kiếm, phân trang, và lưu trữ (insert/update) các order.
- * - Tạo index để tối ưu query theo userId, productId, sequence.
- *
+ * *
  * Hành vi:
  * - findByOrderId(orderId): Lấy một OrderEntity theo _id.
  *

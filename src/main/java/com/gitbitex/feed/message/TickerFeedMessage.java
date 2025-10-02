@@ -4,8 +4,10 @@ import com.gitbitex.marketdata.entity.Ticker;
 import lombok.Getter;
 import lombok.Setter;
 
-// bắn dữ liệu giá/ticker theo thời gian thực.
-@Getter
+//Ý nghĩa: Thông tin giá/khối lượng mới nhất + thống kê 24h/30d (open24h, high24h, low24h, volume24h, volume30d).
+//Khi phát: Khi có trade mới hoặc khi ticker thread tổng hợp xong một mốc cập nhật.
+// Nguồn: TickerThread (tổng hợp từ trades gần đây).
+ @Getter
 @Setter
 public class TickerFeedMessage {
     private String type = "ticker";

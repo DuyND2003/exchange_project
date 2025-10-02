@@ -4,13 +4,8 @@ import com.gitbitex.matchingengine.Product;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * ProductMessage
- *
- * - Thuộc nhóm `Message`, đại diện cho thông tin một sản phẩm giao dịch (cặp BASE-QUOTE).
- * - Chứa đối tượng `Product` (vd: BTC-USD).
- * - Được khởi tạo với messageType = PRODUCT.
- */
+/** ProductMessage: bản tin cấu hình/đồng bộ product (cặp giao dịch) từ engine – dùng khi thêm/sửa product. */
+
 @Getter
 @Setter
 public class ProductMessage extends Message {

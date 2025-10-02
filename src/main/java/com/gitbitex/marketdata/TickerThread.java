@@ -24,9 +24,7 @@ import java.util.Map;
 
 /**
  * TickerThread
- *
- * Layer: Infrastructure Service (Market Data Aggregation & Persistence)
- *
+ **
  * Nhiệm vụ chính:
  * - Lắng nghe TradeMessage từ Kafka (topic matchingEngineMessageTopic).
  * - Sinh dữ liệu ticker cho từng product (cặp giao dịch).

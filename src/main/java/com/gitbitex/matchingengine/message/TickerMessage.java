@@ -8,12 +8,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 /**
  * TickerMessage
- *
- * - Đại diện cho dữ liệu ticker (thông tin thị trường) của một sản phẩm.
- * - Chứa:
- *   + Thông tin giao dịch mới nhất (tradeId, price, side, lastSize, time).
- *   + Số liệu thống kê 24h: open/close/high/low/volume.
- *   + Số liệu thống kê 30d: open/close/high/low/volume.
+ *TickerMessage: snapshot ticker cho 1 product (giá/khối lượng mới nhất + thống kê 24h/30d) – dùng để đẩy kênh ticker.
  * - Dùng để hiển thị giá hiện tại, biến động ngắn hạn và khối lượng giao dịch.
  */
 @Getter

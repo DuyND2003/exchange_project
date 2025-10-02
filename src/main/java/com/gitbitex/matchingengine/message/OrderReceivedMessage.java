@@ -9,14 +9,9 @@ import java.math.BigDecimal;
 import java.util.Date;
 
 
-/**
- * OrderReceivedMessage
- *
- * - Thuộc nhóm `OrderBookMessage`, phát đi khi hệ thống **nhận** một lệnh mới từ user.
- * - Chứa thông tin đầy đủ ban đầu của lệnh:
- *   + orderId, userId, giá, size, funds, side, orderType, clientOid, time.
- * - Được khởi tạo với type = ORDER_RECEIVED.
- */
+/** OrderReceivedMessage: hệ thống đã nhận lệnh (LIMIT/MARKET), mang size/price/funds,
+ * side, clientOid, userId, time – bước đầu vòng đời lệnh. */
+
 @Getter
 @Setter
 public class OrderReceivedMessage extends OrderBookMessage {

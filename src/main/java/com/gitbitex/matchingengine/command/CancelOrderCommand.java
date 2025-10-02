@@ -6,8 +6,6 @@ import lombok.Setter;
 /**
  * CancelOrderCommand
  *
- * Layer: Domain Command (Message for Matching Engine)
- *
  * Nhiệm vụ chính:
  * - Đại diện cho yêu cầu hủy một lệnh giao dịch (Order) cụ thể.
  * - Được gửi từ API layer → Kafka → Matching Engine để xử lý.

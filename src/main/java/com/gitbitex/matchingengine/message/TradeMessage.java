@@ -5,10 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 /**
  * TradeMessage
- *
- * - Thuộc nhóm `Message`, đại diện cho một giao dịch (trade) đã khớp.
- * - Chứa đối tượng `Trade` với chi tiết: giá, khối lượng, bên mua/bán, maker/taker orderId, thời gian, v.v.
- * - Được khởi tạo với messageType = TRADE.
+  *TradeMessage: bản tin log “trade toàn cục” (khớp lệnh) – dùng để persist lịch sử trade và phát kênh match.
  */
 @Getter
 @Setter

@@ -16,11 +16,6 @@ import lombok.Setter;
  * - Kết hợp với `CommandEndMessage` để xác định phạm vi xử lý đầy đủ của một command.
  * - Giúp `MatchingEngineSnapshotThread` nhận biết trạng thái “đang xử lý command”
  *   → nếu engine crash giữa chừng, có thể rollback/không commit snapshot.
- *
- * Ý nghĩa:
- * - Tạo cơ chế **transaction-like** cho command trong engine.
- * - Đảm bảo sự toàn vẹn: mỗi command đều được bao quanh bởi cặp
- *   `CommandStartMessage` và `CommandEndMessage`.
  */
 
 @Getter

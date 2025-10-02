@@ -17,8 +17,7 @@ import java.util.List;
  * Layer: Repository (Data Access Layer)
  *
  * Nhiệm vụ chính:
- * - Cung cấp các phương thức truy vấn và ghi dữ liệu cho AccountEntity trong MongoDB.
- * - Quản lý index để đảm bảo tính duy nhất (unique) theo cặp (userId, currency).
+ * Chức năng: CRUD tài khoản (số dư) theo user/currency.
  *
  * Hành vi:
  * - findAccountsByUserId(userId): Lấy danh sách tất cả tài khoản của một user.

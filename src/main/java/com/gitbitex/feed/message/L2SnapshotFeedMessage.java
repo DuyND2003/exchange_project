@@ -5,7 +5,9 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.BeanUtils;
 
-//bắn snapshot của order book (Level 2).
+// Ảnh chụp đầy đủ L2 (bids/asks và khối lượng theo mức giá) tại một thời điểm.
+// Khi phát: Lúc subscribe lần đầu (và có thể định kỳ); client dùng làm điểm chuẩn trước khi áp các l2update.
+// Nguồn: OrderBookSnapshotThread.
 @Getter
 @Setter
 public class L2SnapshotFeedMessage extends L2OrderBook {

@@ -72,7 +72,7 @@ public class EngineSnapshotManager {
         this.productCollection = database.getCollection("snapshot_product", Product.class);
     }
 
-    public void runInSession(Consumer<ClientSession> consumer) {
+    public void runInSession(   Consumer<ClientSession> consumer) {
         try (ClientSession session = mongoClient.startSession(ClientSessionOptions.builder().snapshot(true).build())) {
             consumer.accept(session);
         }

@@ -24,8 +24,6 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * OrderBookSnapshotThread
  *
- * Layer: Infrastructure Service (Market Data Snapshot & Persistence)
- *
  * Nhiệm vụ chính:
  * - Lắng nghe OrderMessage từ Kafka để duy trì OrderBook nội bộ (theo productId).
  * - Cập nhật OrderBook khi có order mới (OPEN) hoặc order bị huỷ/khớp (không còn OPEN).
@@ -51,11 +49,6 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * - getOrderBook(productId): Lấy hoặc tạo mới OrderBook trong cache.
  * - takeL2OrderBookSnapshot(orderBook): Tạo snapshot L2 (depth 25), lưu vào Redis, log sequence.
- *
- * Thành phần sử dụng:
- * - OrderBookSnapshotManager: lưu L2 snapshot vào Redis và publish notify.
- * - EngineSnapshotManager: khôi phục trạng thái OrderBook khi consumer rebalance.
- * - Feed layer (WebSocket): lấy snapshot từ Redis để phát cho client subscribe channel "level2".
  *
  * => Đây là cầu nối quan trọng giữa Matching Engine (Kafka output) và WebSocket feed:
  *    + Duy trì OrderBook nội bộ (nguồn dữ liệu chính xác).

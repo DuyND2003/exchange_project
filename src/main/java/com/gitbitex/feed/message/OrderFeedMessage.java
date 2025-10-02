@@ -3,6 +3,9 @@ package com.gitbitex.feed.message;
 import lombok.Getter;
 import lombok.Setter;
 
+// Ảnh chụp trạng thái hợp nhất theo user cho một lệnh
+// Khi lệnh thay đổi trạng thái/số liệu
+// Nguồn: Order Manager / Persistence (đẩy bản ghi “dễ đọc” cho UI user).
 @Getter
 @Setter
 public class OrderFeedMessage {

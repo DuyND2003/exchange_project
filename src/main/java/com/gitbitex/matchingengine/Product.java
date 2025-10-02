@@ -13,6 +13,8 @@ import lombok.Setter;
  * Có thể khởi tạo từ PutProductCommand.
  * Hỗ trợ clone() để copy product khi cần.
  */
+// Product: lưu thông tin sản phẩm/cặp giao dịch (VD: BTC-USDT)
+// -> Mục đích: giữ cấu hình thị trường, đảm bảo engine khôi phục được các cặp sau restart
 @Getter
 @Setter
 public class Product implements Cloneable {

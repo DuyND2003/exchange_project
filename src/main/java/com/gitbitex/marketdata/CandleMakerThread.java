@@ -25,8 +25,6 @@ import java.util.LinkedHashMap;
 /**
  * CandleMakerThread
  *
- * Layer: Infrastructure Service (Persistence & Market Data Aggregation)
- *
  * Nhiệm vụ chính:
  * - Lắng nghe TradeMessage từ Kafka (topic matchingEngineMessageTopic).
  * - Từ các giao dịch (Trade), tính toán và cập nhật dữ liệu Candle (OHLCV) cho nhiều độ phân giải (granularity).

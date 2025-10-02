@@ -15,7 +15,7 @@ Fill = record giúp tính phí giao dịch, PNL, lịch sử user.
 public class Fill {
     private String id;
     private Date createdAt;
-    private Date updatedAt;
+    private Date updatedAt; //
     private String orderId; // Lệnh mà fill này thuộc về
     private long tradeId; // Liên kết trade global (trades.sequence)
     private String productId; // Cặp giao dịch

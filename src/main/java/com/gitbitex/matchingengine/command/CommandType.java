@@ -5,13 +5,6 @@ import lombok.Getter;
 /**
  * CommandType
  *
- * Layer: Domain Enum (Command Classification)
- *
- * Nhiệm vụ chính:
- * - Xác định loại command được gửi/nhận trong hệ thống trading.
- * - Mỗi loại command tương ứng với một hành động cụ thể trong sàn giao dịch.
- * - Cung cấp byteValue để encode/decode khi truyền qua Kafka.
- *
  * Các giá trị:
  * - PLACE_ORDER (1): Yêu cầu đặt lệnh mới (BUY/SELL).
  * - CANCEL_ORDER (2): Yêu cầu hủy một lệnh đang mở.

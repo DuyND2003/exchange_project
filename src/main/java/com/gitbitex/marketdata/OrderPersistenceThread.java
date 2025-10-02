@@ -22,8 +22,6 @@ import java.util.*;
 /**
  * OrderPersistenceThread
  *
- * Layer: Infrastructure Service (Persistence & Messaging Integration)
- *
  * Nhiệm vụ chính:
  * - Lắng nghe OrderMessage từ Kafka (topic matchingEngineMessageTopic).
  * - Chuyển đổi OrderMessage → OrderEntity để lưu DB.
@@ -49,11 +47,6 @@ import java.util.*;
  *          * filledSize = size - remainingSize.
  *          * executedValue = funds - remainingFunds.
  *      + set createdAt = thời điểm hiện tại (server time).
- *
- * Thành phần sử dụng:
- * - OrderManager: lưu danh sách OrderEntity xuống MongoDB.
- * - RedissonClient (orderTopic): publish OrderMessage cho FeedMessageListener/WebSocket.
- * - API Layer (OrderController): khi user query lịch sử lệnh → đọc từ DB đã được persistence thread lưu.
  *
  * => Đây là thread persistence chuyên trách cho **Order**:
  *    + Kafka → DB: đảm bảo dữ liệu order được ghi bền vững.

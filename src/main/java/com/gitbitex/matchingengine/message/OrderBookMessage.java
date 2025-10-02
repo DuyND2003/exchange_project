@@ -5,16 +5,9 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/**
- * OrderBookMessage
- *
- * - Lớp cha trừu tượng cho các sự kiện liên quan đến order book.
- * - Thuộc tính chung:
- *   + productId : cặp giao dịch (vd: BTC-USD).
- *   + sequence  : số thứ tự sự kiện trong luồng order book.
- *   + time      : thời điểm phát sinh sự kiện.
- *   + type      : loại sự kiện (ORDER_RECEIVED, ORDER_OPEN, ORDER_MATCH, ORDER_DONE).
- */
+/** OrderBookMessage: siêu lớp cho các sự kiện dòng đời lệnh trên order book
+ *  (received/open/match/done) – có productId, sequence, time, type. */
+
 @Getter
 @Setter
 public class OrderBookMessage {

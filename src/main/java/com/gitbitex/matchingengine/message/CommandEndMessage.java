@@ -13,11 +13,7 @@ import lombok.Setter;
  * - Được `MatchingEngine` gửi ra sau khi hoàn tất thực thi một lệnh (PlaceOrder, CancelOrder, Deposit, PutProduct...).
  * - Giúp `MatchingEngineSnapshotThread` biết command nào đã được xử lý đến,
  *   từ đó lưu snapshot đồng bộ (EngineState) phục vụ khôi phục sau restart.
- *
- * Ý nghĩa:
- * - Đảm bảo cơ chế **at-least-once** trong xử lý command.
- * - Cho phép engine phục hồi chính xác đến vị trí cuối cùng đã xử lý,
- *   tránh mất dữ liệu hoặc xử lý trùng lặp command.
+
  */
 
 @Getter

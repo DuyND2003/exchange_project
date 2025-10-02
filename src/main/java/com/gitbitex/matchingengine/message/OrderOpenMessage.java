@@ -6,14 +6,9 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/**
- * OrderOpenMessage
- *
- * - Thuộc nhóm `OrderBookMessage`, đại diện cho sự kiện một lệnh đã được mở trong sổ lệnh.
- * - Chứa các thông tin:
- *   + orderId, userId, giá, khối lượng còn lại và hướng giao dịch (side).
- * - Được khởi tạo với type = ORDER_OPEN.
- */
+//** OrderOpenMessage: lệnh đã vào sổ (OPEN) với remainingSize, price, side,
+// userId – phục vụ feed realtime của order book. */
+
 @Getter
 @Setter
 public class OrderOpenMessage extends OrderBookMessage {

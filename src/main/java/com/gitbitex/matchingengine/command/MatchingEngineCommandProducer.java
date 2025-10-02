@@ -12,9 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.Properties;
 /**
  * MatchingEngineCommandProducer
- *
- * Layer: Infrastructure (Kafka Producer)
- *
+ **
  * Nhiệm vụ chính:
  * - Đóng vai trò producer gửi Command từ API layer tới Matching Engine qua Kafka.
  * - Đảm bảo cấu hình producer an toàn (idempotence, retries, compression, batching).

@@ -5,15 +5,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 
-/**
- * OrderMessage
- *
- * - Thuộc nhóm `Message`, dùng để phát đi trạng thái cập nhật của một lệnh.
- * - Chứa:
- *   + orderBookSequence: số thứ tự của order book tại thời điểm này.
- *   + order            : đối tượng `Order` với trạng thái hiện tại (RECEIVED, OPEN, FILLED, CANCELLED...).
- * - Được khởi tạo với messageType = ORDER.
- */
+/** OrderMessage: bản tin trạng thái lệnh (order snapshot) từ engine để persist và
+ * đẩy UI “My Orders”; có orderBookSequence + Order chi tiết. */
+
 @Getter
 @Setter
 public class OrderMessage extends Message {

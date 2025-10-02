@@ -3,6 +3,9 @@ package com.gitbitex.feed.message;
 import lombok.Getter;
 import lombok.Setter;
 
+// Một giao dịch (khớp) vừa xảy ra giữa taker ↔ maker
+//Mỗi lần engine khớp được một phần khối lượng (có thể nhiều match cho một order).
+// Nguồn: Matching Engine / Trade persistence thread.
 @Getter
 @Setter
 public class OrderMatchFeedMessage {

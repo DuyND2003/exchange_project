@@ -45,9 +45,9 @@ public class AccountController {
     @GetMapping("/accounts")
     public List<AccountDto> getAccounts(@RequestParam(name = "currency") List<String> currencies,
                                         @RequestAttribute(required = false) User currentUser) {
-        if (currentUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        }
+//        if (currentUser == null) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+//        }
 
         List<AccountEntity> accounts = accountManager.getAccounts(currentUser.getId());
         Map<String, AccountEntity> accountByCurrency = accounts.stream()

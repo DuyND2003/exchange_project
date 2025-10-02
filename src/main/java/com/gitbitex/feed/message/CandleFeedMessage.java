@@ -3,7 +3,9 @@ package com.gitbitex.feed.message;
 import lombok.Getter;
 import lombok.Setter;
 
-// bắn nến OHLCV.
+//Ý nghĩa: Bản ghi nến (OHLCV) cho granularity (60s/300s/1h…).
+// Khi phát: Khi nến đóng (hoặc cập nhật tiến trình nếu bạn thiết kế vậy).
+// Nguồn: CandleMakerThread (gom trades theo khung thời gian).
 @Getter
 @Setter
 public class CandleFeedMessage {

@@ -7,7 +7,7 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 // WebsocketConfig
-// ------------------------------
+// ----------------------------
 // Đây là class cấu hình WebSocket cho ứng dụng Spring.
 // - Đăng ký endpoint WebSocket tại "/ws".
 // - Gắn FeedTextWebSocketHandler làm handler chính xử lý các message (subscribe/unsubscribe/ping).
