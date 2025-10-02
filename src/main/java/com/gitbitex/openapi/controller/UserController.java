@@ -7,6 +7,7 @@ import com.gitbitex.matchingengine.command.DepositCommand;
 import com.gitbitex.matchingengine.command.MatchingEngineCommandProducer;
 import com.gitbitex.openapi.model.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,6 +19,7 @@ import javax.validation.Valid;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -28,10 +30,17 @@ public class UserController {
 
     @GetMapping("/users/self")
     public UserDto getCurrentUser(@RequestAttribute(required = false) User currentUser) {
-        if (currentUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-        }
-        return userDto(currentUser);
+//        logger.info("curren user" + currentUser);
+//        if (currentUser == null) {
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+//        }
+//        return userDto(currentUser);
+        UserDto userDto = new UserDto();
+        userDto.setId("1");
+        userDto.setEmail("duynd@gmail.com");
+        userDto.setName("duynd");
+
+        return userDto;
     }
 
     @PutMapping("/users/self")
