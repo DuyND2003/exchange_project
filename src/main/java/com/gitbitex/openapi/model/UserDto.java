@@ -3,6 +3,11 @@ package com.gitbitex.openapi.model;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * Là DTO trả về cho client khi cần hiển thị thông tin người dùng (ví dụ GET /api/user/profile).
+ * Chứa các thông tin cơ bản để hiển thị trên giao diện người dùng: email, tên, avatar, trạng thái bảo mật.
+ * isBand (có thể bạn muốn là isBanned) cho biết user có bị khóa tài khoản không.
+ */
 @Getter
 @Setter
 public class UserDto {

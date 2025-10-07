@@ -49,13 +49,15 @@ public class UserController {
         if (currentUser == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-
+        // Update nickname nếu có
         if (updateProfileRequest.getNickName() != null) {
             currentUser.setNickName(updateProfileRequest.getNickName());
         }
+        // Update 2FA type nếu có
         if (updateProfileRequest.getTwoStepVerificationType() != null) {
             currentUser.setTwoStepVerificationType(updateProfileRequest.getTwoStepVerificationType());
         }
+        // Lưu vào DB
         userRepository.save(currentUser);
 
         return userDto(currentUser);
@@ -68,9 +70,9 @@ public class UserController {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "email or password error");
         }
-
+        // Tạo access token
         String token = userManager.generateAccessToken(user, request.getSession().getId());
-
+        // Gửi token về client kèm cookie
         addAccessTokenCookie(response, token);
 
         TokenDto tokenDto = new TokenDto();
@@ -79,6 +81,7 @@ public class UserController {
         return tokenDto;
     }
 
+    // Khi user logout → xóa access token trong hệ thống.
     @DeleteMapping("/users/accessToken")
     public void signOut(@RequestAttribute(required = false) User currentUser,
                         @RequestAttribute(required = false) String accessToken) {
@@ -89,6 +92,7 @@ public class UserController {
         userManager.deleteAccessToken(accessToken);
     }
 
+    // Tạo user mới + tặng vốn ảo để trade thử (demo exchange).
     @PostMapping("/users")
     public UserDto signUp(@RequestBody @Valid SignUpRequest signUpRequest) {
         User user = userManager.createUser(signUpRequest.getEmail(), signUpRequest.getPassword());
@@ -104,12 +108,12 @@ public class UserController {
     private void addAccessTokenCookie(HttpServletResponse response, String accessToken) {
         Cookie cookie = new Cookie("accessToken", accessToken);
         cookie.setPath("/");
-        cookie.setMaxAge(7 * 24 * 60 * 60);
-        cookie.setSecure(false);
-        cookie.setHttpOnly(false);
+        cookie.setMaxAge(7 * 24 * 60 * 60); // // hết hạn sau 7 ngày
+        cookie.setSecure(false); // // chưa bắt buộc HTTPS
+        cookie.setHttpOnly(false); //  // vẫn có thể đọc bằng JS
         response.addCookie(cookie);
     }
-
+    // Convert User → UserDto
     private UserDto userDto(User user) {
         UserDto userDto = new UserDto();
         userDto.setId(user.getId());
@@ -120,13 +124,14 @@ public class UserController {
         userDto.setTwoStepVerificationType(user.getTwoStepVerificationType());
         return userDto;
     }
-
+    // Nạp tiền vào tài khoản (demo)
     private void deposit(String userId, String currency, BigDecimal amount) {
         DepositCommand command = new DepositCommand();
         command.setUserId(userId);
         command.setCurrency(currency);
         command.setAmount(amount);
         command.setTransactionId(UUID.randomUUID().toString());
+        // // Gửi command sang Matching Engine (nó sẽ update AccountBook)
         matchingEngineCommandProducer.send(command, null);
     }
 }

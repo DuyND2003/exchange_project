@@ -6,6 +6,11 @@ import lombok.Setter;
 
 @Getter
 @Setter
+/**
+ * Là thông điệp real-time server gửi xuống client sau khi đã subscribe kênh "ticker".
+ * Mỗi lần có giao dịch khớp mới, hệ thống gửi một TickerFeedMessage chứa thông tin giá mới nhất,
+ * khối lượng, biến động 24h, v.v.
+ */
 public class TickerFeedMessage {
     private String type = "ticker";
     private String productId;

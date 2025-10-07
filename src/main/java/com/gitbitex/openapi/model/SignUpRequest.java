@@ -16,5 +16,5 @@ public class SignUpRequest {
     @NotBlank
     private String password;
 
-    private String code;
+    private String code; // OTP code (xác thực email trong quá trình đăng ký).
 }

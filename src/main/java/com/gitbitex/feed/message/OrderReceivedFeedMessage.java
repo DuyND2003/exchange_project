@@ -5,6 +5,10 @@ import lombok.Setter;
 
 @Getter
 @Setter
+/**
+ * Thông báo rằng sàn đã nhận được lệnh mới từ user (nhưng chưa mở trong sổ lệnh)
+ * Ngay sau khi người dùng gửi yêu cầu đặt lệnh
+ */
 public class OrderReceivedFeedMessage {
     private String type = "received";
     private String time;

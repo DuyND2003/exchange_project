@@ -5,6 +5,10 @@ import lombok.Setter;
 
 @Getter
 @Setter
+/**
+ * Thông báo rằng lệnh đã được ghi vào sổ lệnh (order book) và sẵn sàng khớp
+ * Sau khi kiểm tra đủ điều kiện và đặt vào sổ
+ */
 public class OrderOpenFeedMessage {
     private String type = "open";
     private String productId;

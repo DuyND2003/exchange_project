@@ -11,6 +11,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * AccountBook (trong Matching Engine) giữ balances trong RAM để xử lý nhanh (deposit, hold, unhold, exchange).
+ * Nhưng dữ liệu không thể chỉ để trong RAM, vì khi service crash thì mất hết.
+ * Vì vậy ta cần một lớp Repository để lưu trạng thái account của user xuống MongoDB → đó chính là AccountRepository.
+ */
 @Component
 public class AccountRepository {
     private final MongoCollection<AccountEntity> collection;

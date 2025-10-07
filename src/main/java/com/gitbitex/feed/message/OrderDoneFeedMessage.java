@@ -18,6 +18,9 @@ import lombok.Setter;
  */
 @Getter
 @Setter
+/**
+ * Gửi khi lệnh đã hoàn tất (filled hết) hoặc bị hủy.
+ */
 public class OrderDoneFeedMessage {
     private String type = "done";
     private String productId;

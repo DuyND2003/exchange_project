@@ -5,6 +5,9 @@ import lombok.Setter;
 
 @Getter
 @Setter
+/**
+ * Thông báo khi một giao dịch (trade) xảy ra — tức là khi lệnh khớp giữa bên mua và bên bán.
+ */
 public class OrderMatchFeedMessage {
     private String type = "match";
     private String productId;

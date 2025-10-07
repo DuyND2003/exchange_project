@@ -26,17 +26,19 @@ import java.util.Map;
 public class TradePersistenceThread extends KafkaConsumerThread<String, Message> implements ConsumerRebalanceListener {
     private final TradeManager tradeManager;
     private final AppProperties appProperties;
-    private final RTopic tradeTopic;
+    private final RTopic tradeTopic;    // Redis pub/sub topic "trade" để phát realtime trade data
 
     public TradePersistenceThread(KafkaConsumer<String, Message> consumer, TradeManager tradeManager,
                                   RedissonClient redissonClient,
                                   AppProperties appProperties) {
-        super(consumer, logger);
+        super(consumer, logger);    // Gọi constructor cha
         this.tradeManager = tradeManager;
         this.appProperties = appProperties;
+        // Lấy Redis topic "trade" với StringCodec để gửi JSON string
         this.tradeTopic = redissonClient.getTopic("trade", StringCodec.INSTANCE);
     }
 
+    // Kafka rebalance callback
     @Override
     public void onPartitionsRevoked(Collection<TopicPartition> collection) {
 
@@ -49,11 +51,13 @@ public class TradePersistenceThread extends KafkaConsumerThread<String, Message>
 
     @Override
     protected void doSubscribe() {
+        // Đăng ký topic của Matching Engine (nơi gửi TradeMessage, OrderMessage, AccountMessage)
         consumer.subscribe(Collections.singletonList(appProperties.getMatchingEngineMessageTopic()), this);
     }
 
     @Override
     protected void doPoll() {
+        // Đọc batch message từ Kafka (timeout 5 giây)
         var records = consumer.poll(Duration.ofSeconds(5));
         Map<String, TradeEntity> trades = new HashMap<>();
         records.forEach(x -> {
@@ -68,7 +72,7 @@ public class TradePersistenceThread extends KafkaConsumerThread<String, Message>
 
         consumer.commitAsync();
     }
-
+    // Hàm helper — chuyển TradeMessage → TradeEntity
     private TradeEntity tradeEntity(TradeMessage message) {
         Trade trade = message.getTrade();
         TradeEntity tradeEntity = new TradeEntity();

@@ -5,6 +5,9 @@ import lombok.Setter;
 
 @Getter
 @Setter
+/**
+ * Thông báo chi tiết về một lệnh cụ thể — thường là lệnh vừa được người dùng đặt lên sàn.
+ */
 public class OrderFeedMessage {
     private String type = "order";
     private String productId;
@@ -17,9 +20,7 @@ public class OrderFeedMessage {
     private String side;
     private String orderType;
     private String createdAt;
-    private String fillFees;
     private String filledSize;
     private String executedValue;
     private String status;
-    private boolean settled;
 }

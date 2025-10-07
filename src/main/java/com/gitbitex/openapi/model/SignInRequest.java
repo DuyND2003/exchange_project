@@ -3,6 +3,7 @@ package com.gitbitex.openapi.model;
 import lombok.Getter;
 import lombok.Setter;
 
+// Nếu hệ thống bật 2FA (Two-Factor Authentication) hoặc login bằng OTP (qua email/SMS), thì code sẽ chứa giá trị đó
 @Getter
 @Setter
 public class SignInRequest {
